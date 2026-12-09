@@ -1,0 +1,6 @@
+@AgendaClin_HostAddress = http://localhost:5062
+
+GET {{AgendaClin_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
