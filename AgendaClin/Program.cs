@@ -98,14 +98,8 @@ if (app.Configuration.GetValue("Swagger:Enabled", false))
     app.UseSwaggerUI(options =>
     {
         options.SwaggerEndpoint("/swagger/v1/swagger.json", "AgendaClin API");
-        options.UseRequestInterceptor("""
-            (request) => {
-              if (!['GET', 'HEAD'].includes(request.method.toUpperCase())) {
-                request.headers['X-Agenda-Request'] = '1';
-              }
-              return request;
-            }
-            """);
+        options.UseRequestInterceptor(
+            "function (request) { request.headers['X-Agenda-Request'] = '1'; return request; }");
     });
 }
 
