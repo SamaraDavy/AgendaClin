@@ -1,38 +1,36 @@
-﻿using AgendaClin.Models;
+using AgendaClin.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace AgendaClin.Data;
 
-public class AppDbContext : DbContext
+public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
-    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
+    public DbSet<Cliente> Clientes => Set<Cliente>();
+    public DbSet<Profissional> Profissionais => Set<Profissional>();
+    public DbSet<Servico> Servicos => Set<Servico>();
+    public DbSet<Convenio> Convenios => Set<Convenio>();
+    public DbSet<Usuario> Usuarios => Set<Usuario>();
+    public DbSet<Agendamento> Agendamentos => Set<Agendamento>();
+    public DbSet<BloqueioAgenda> BloqueiosAgenda => Set<BloqueioAgenda>();
+
+    protected override void OnModelCreating(ModelBuilder model)
     {
-    }
+        model.Entity<Usuario>().Property(x => x.Login).HasMaxLength(100);
+        model.Entity<Usuario>().HasIndex(x => x.Login).IsUnique();
+        model.Entity<Usuario>().Property(x => x.Nome).HasMaxLength(120);
+        model.Entity<Usuario>().Property(x => x.SenhaHash).HasMaxLength(256);
+        model.Entity<Cliente>().Property(x => x.Nome).HasMaxLength(120);
+        model.Entity<Cliente>().Property(x => x.Telefone).HasMaxLength(32);
+        model.Entity<Profissional>().Property(x => x.Nome).HasMaxLength(120);
+        model.Entity<Profissional>().Property(x => x.Especialidade).HasMaxLength(120);
+        model.Entity<Servico>().Property(x => x.Nome).HasMaxLength(120);
+        model.Entity<Convenio>().Property(x => x.Nome).HasMaxLength(120);
+        model.Entity<Agendamento>().HasIndex(x => new { x.ProfissionalId, x.DataHora, x.Fim });
+        model.Entity<Agendamento>().HasIndex(x => new { x.ClienteId, x.DataHora, x.Fim });
+        model.Entity<Agendamento>().HasIndex(x => x.DataHora);
+        model.Entity<BloqueioAgenda>().HasData(new BloqueioAgenda { Id = 1 });
 
-    public DbSet<Cliente> Clientes { get; set; }
-    public DbSet<Profissional> Profissionais { get; set; }
-    public DbSet<Servico> Servicos { get; set; }
-    public DbSet<Convenio> Convenios { get; set; }
-    public DbSet<Usuario> Usuarios { get; set; }
-    public DbSet<Agendamento> Agendamentos { get; set; }
-
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
-    {
-        base.OnModelCreating(modelBuilder);
-
-        // O login não pode se repetir
-        modelBuilder.Entity<Usuario>()
-            .Property(u => u.Login)
-            .HasMaxLength(100);
-
-        modelBuilder.Entity<Usuario>()
-            .HasIndex(u => u.Login)
-            .IsUnique();
-
-        // Impede apagar um cliente, profissional etc. que já tenha agendamentos
-        foreach (var fk in modelBuilder.Model.GetEntityTypes().SelectMany(e => e.GetForeignKeys()))
-        {
+        foreach (var fk in model.Model.GetEntityTypes().SelectMany(e => e.GetForeignKeys()))
             fk.DeleteBehavior = DeleteBehavior.Restrict;
-        }
     }
 }

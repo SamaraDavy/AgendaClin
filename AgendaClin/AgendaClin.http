@@ -1,6 +1,25 @@
-@AgendaClin_HostAddress = http://localhost:5062
+@host = http://localhost:5062
 
-GET {{AgendaClin_HostAddress}}/weatherforecast/
-Accept: application/json
+GET {{host}}/health
 
 ###
+GET {{host}}/swagger/v1/swagger.json
+
+###
+POST {{host}}/api/sessao/entrar
+Content-Type: application/json
+X-Agenda-Request: 1
+
+{
+  "login": "admin",
+  "senha": "{{senha}}"
+}
+
+### Reutilize o cookie da sessão retornado acima.
+GET {{host}}/api/configuracao
+
+###
+GET {{host}}/api/profissionais
+
+###
+GET {{host}}/api/agendamentos
