@@ -1,0 +1,41 @@
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-agenda_clinica}
+      MYSQL_USER: ${MYSQL_USER:-agenda}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Defina MYSQL_PASSWORD no .env}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql -h 127.0.0.1 -u "$$MYSQL_USER" "$$MYSQL_DATABASE" -Nse "SELECT 1"']
+      interval: 5s
+      timeout: 4s
+      retries: 25
+
+  api:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-8080}:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${APP_ENVIRONMENT:-Production}
+      ConnectionStrings__DefaultConnection: "Server=db;Port=3306;Database=${MYSQL_DATABASE:-agenda_clinica};User=${MYSQL_USER:-agenda};Password=${MYSQL_PASSWORD:?Defina MYSQL_PASSWORD no .env};DateTimeKind=Utc;SslMode=Preferred"
+      Database__MigrateOnStartup: "true"
+      Admin__Login: ${ADMIN_LOGIN:-admin}
+      Admin__Password: ${ADMIN_PASSWORD:?Defina ADMIN_PASSWORD no .env}
+      Admin__Name: ${ADMIN_NAME:-Administração}
+      DataProtection__KeyPath: /keys
+      Swagger__Enabled: ${SWAGGER_ENABLED:-false}
+      Demo__Seed: ${DEMO_SEED:-false}
+    volumes:
+      - app-keys:/keys
+
+volumes:
+  mysql-data:
+  app-keys:
