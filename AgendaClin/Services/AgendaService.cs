@@ -6,7 +6,8 @@ using AgendaClin.Repositories;
 
 namespace AgendaClin.Services;
 
-public class AgendaService(AgendaRepository agenda, CadastrosRepository cadastros, HorarioClinica horario)
+public class AgendaService(IAgendaRepository agenda, IClienteRepository clientes,
+    IProfissionalRepository profissionais, IServicoRepository servicos, IConvenioRepository convenios, HorarioClinica horario) : IAgendaService
 {
     public async Task<IReadOnlyList<AgendamentoDto>> Listar(DateOnly de, DateOnly ate, int? profissional,
         StatusAgendamento? status, CancellationToken ct)
@@ -37,10 +38,10 @@ public class AgendaService(AgendaRepository agenda, CadastrosRepository cadastro
 
         // Uma edição cadastral mantém o intervalo originalmente reservado.
         var manterIntervalo = id.HasValue && item.ServicoId == entrada.ServicoId && item.DataHora == inicioUtc;
-        item.Cliente = await Cadastro<Cliente>(entrada.ClienteId, "paciente", ct);
-        item.Profissional = await Cadastro<Profissional>(entrada.ProfissionalId, "profissional", ct);
-        item.Servico = await Cadastro<Servico>(entrada.ServicoId, "serviço", ct);
-        item.Convenio = entrada.ConvenioId is int convenioId ? await Cadastro<Convenio>(convenioId, "convênio", ct) : null;
+        item.Cliente = await Cadastro<Cliente>(clientes.Buscar, entrada.ClienteId, "paciente", ct);
+        item.Profissional = await Cadastro<Profissional>(profissionais.Buscar, entrada.ProfissionalId, "profissional", ct);
+        item.Servico = await Cadastro<Servico>(servicos.Buscar, entrada.ServicoId, "serviço", ct);
+        item.Convenio = entrada.ConvenioId is int convenioId ? await Cadastro<Convenio>(convenios.Buscar, convenioId, "convênio", ct) : null;
         item.ClienteId = item.Cliente.Id;
         item.ProfissionalId = item.Profissional.Id;
         item.ServicoId = item.Servico.Id;
@@ -95,8 +96,8 @@ public class AgendaService(AgendaRepository agenda, CadastrosRepository cadastro
         return Mapear(item);
     }
 
-    private async Task<T> Cadastro<T>(int id, string nome, CancellationToken ct) where T : class =>
-        await cadastros.Buscar<T>(id, ct) ?? throw new RegraException(400, $"Verifique o cadastro de {nome}.");
+    private async Task<T> Cadastro<T>(Func<int, CancellationToken, ValueTask<T?>> buscar, int id, string nome, CancellationToken ct) where T : class =>
+        await buscar(id, ct) ?? throw new RegraException(400, $"Verifique o cadastro de {nome}.");
 
     private async Task<Agendamento> Buscar(int id, CancellationToken ct) =>
         await agenda.Buscar(id, ct) ?? throw new RegraException(404, "Agendamento não encontrado.");

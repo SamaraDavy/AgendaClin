@@ -1,0 +1,14 @@
+AgendaClin para Windows 10/11 com Docker Desktop e WSL 2
+Uso pessoal ou acadêmico. Não requer Render, Oracle, banco externo ou cartão.
+Confira os requisitos e a licença do Docker Desktop em https://docs.docker.com/desktop/setup/install/windows-install/
+
+1. Instale o Docker Desktop com WSL 2 e contêineres Linux. Se o WSL estiver ausente, no PowerShell como administrador execute wsl --install e reinicie o Windows.
+2. Extraia a pasta inteira do ZIP em uma pasta privada e local, fora do OneDrive. Abra o Docker Desktop e aguarde o motor iniciar.
+3. Clique duas vezes em Iniciar.cmd. O primeiro uso baixa as imagens e compila o projeto com acesso à internet. Aguarde o navegador abrir em http://127.0.0.1:18081
+4. Entre com admin e copie a senha gerada na janela de comandos. Guarde-a em um gerenciador e feche a janela. O arquivo .env guarda as senhas locais. Mantenha-o privado, não o edite para trocar a senha e não o envie ao GitHub.
+5. Em Usuários, cadastre a recepção. Para conferir a conexão abra http://127.0.0.1:18081/health e procure Healthy.
+
+Para encerrar, execute Parar.cmd. Para voltar, execute Iniciar.cmd na mesma pasta. O volume agendaclin-local_mysql-data preserva os registros. Não exclua volumes nem restaure o Docker para o padrão de fábrica. Com o sistema ativo, Backup.cmd salva uma cópia SQL na pasta backups. Proteja as cópias, que contêm dados pessoais e hashes de senha. Guarde uma cópia criptografada em outro dispositivo.
+
+Demonstração opcional com dados fictícios
+Execute Demonstrar.cmd e confirme com S. O programa reinicia a aplicação em modo Production e baixa o cliente oficial cloudflared. Aguarde o endereço HTTPS aleatório terminado em trycloudflare.com. Use esse endereço para entrar. O link é público, passa pela Cloudflare e compartilha o mesmo banco local. Não use dados de pacientes reais. Não compartilhe sua senha de administrador. O link exige computador ligado, internet e Docker ativo. Execute Parar.cmd para encerrar o túnel e a aplicação. Iniciar.cmd volta ao modo local. O endereço temporário pode mudar e não oferece disponibilidade garantida.

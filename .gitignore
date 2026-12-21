@@ -366,3 +366,6 @@ FodyWeavers.xsd
 .env.*
 !.env.example
 keys/
+
+backups/
+host.crt

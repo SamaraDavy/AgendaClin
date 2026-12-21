@@ -1,6 +1,7 @@
 services:
   db:
     image: mysql:8.4
+    command: ["--require-secure-transport=ON"]
     restart: unless-stopped
     environment:
       MYSQL_DATABASE: ${MYSQL_DATABASE:-agenda_clinica}
@@ -25,11 +26,12 @@ services:
       - "${APP_BIND:-127.0.0.1}:${APP_PORT:-8080}:8080"
     environment:
       ASPNETCORE_ENVIRONMENT: ${APP_ENVIRONMENT:-Production}
-      ConnectionStrings__DefaultConnection: "Server=db;Port=3306;Database=${MYSQL_DATABASE:-agenda_clinica};User=${MYSQL_USER:-agenda};Password=${MYSQL_PASSWORD:?Defina MYSQL_PASSWORD no .env};DateTimeKind=Utc;SslMode=Preferred"
+      ConnectionStrings__DefaultConnection: "Server=db;Port=3306;Database=${MYSQL_DATABASE:-agenda_clinica};User=${MYSQL_USER:-agenda};Password=${MYSQL_PASSWORD:?Defina MYSQL_PASSWORD no .env};DateTimeKind=Utc;SslMode=Required"
       Database__MigrateOnStartup: "true"
       Admin__Login: ${ADMIN_LOGIN:-admin}
       Admin__Password: ${ADMIN_PASSWORD:?Defina ADMIN_PASSWORD no .env}
       Admin__Name: ${ADMIN_NAME:-Administração}
+      Jwt__Key: ${JWT_KEY:-}
       DataProtection__KeyPath: /keys
       Swagger__Enabled: ${SWAGGER_ENABLED:-false}
       Demo__Seed: ${DEMO_SEED:-false}

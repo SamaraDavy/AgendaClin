@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 
 namespace AgendaClin.Repositories;
 
-public class AgendaRepository(AppDbContext db)
+public class AgendaRepository(AppDbContext db) : IAgendaRepository
 {
     private IQueryable<Agendamento> ComCadastros => db.Agendamentos
         .Include(x => x.Cliente).Include(x => x.Profissional)

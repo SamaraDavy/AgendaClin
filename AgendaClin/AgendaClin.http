@@ -1,25 +1,25 @@
-@host = http://localhost:5062
+@base = http://localhost:8080
+@login = {{$processEnv AGENDA_LOGIN}}
+@senha = {{$processEnv AGENDA_PASSWORD}}
 
-GET {{host}}/health
+### Verificar banco e aplicação
+GET {{base}}/health
 
-###
-GET {{host}}/swagger/v1/swagger.json
-
-###
-POST {{host}}/api/sessao/entrar
+### Obter JWT em ambiente de teste
+# @name autenticar
+POST {{base}}/api/auth/login
 Content-Type: application/json
 X-Agenda-Request: 1
 
 {
-  "login": "admin",
+  "login": "{{login}}",
   "senha": "{{senha}}"
 }
 
-### Reutilize o cookie da sessão retornado acima.
-GET {{host}}/api/configuracao
+### Consultar agenda do dia
+GET {{base}}/api/agendamentos
+Authorization: Bearer {{autenticar.response.body.$.token}}
 
-###
-GET {{host}}/api/profissionais
-
-###
-GET {{host}}/api/agendamentos
+### Listar recepcionistas (somente administrador)
+GET {{base}}/api/usuarios
+Authorization: Bearer {{autenticar.response.body.$.token}}

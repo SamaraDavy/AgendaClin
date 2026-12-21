@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.OpenApi;
 using System.Security.Claims;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
@@ -16,11 +18,19 @@ var builder = WebApplication.CreateBuilder(args);
 var connection = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Defina ConnectionStrings__DefaultConnection.");
 builder.Services.AddDbContext<AppDbContext>(options => options.UseMySql(connection, new MySqlServerVersion(new Version(8, 4))));
-builder.Services.AddScoped<AgendaRepository>();
-builder.Services.AddScoped<CadastrosRepository>();
-builder.Services.AddScoped<UsuariosRepository>();
-builder.Services.AddScoped<AgendaService>();
-builder.Services.AddScoped<SessaoService>();
+builder.Services.AddScoped<IClienteRepository, ClienteRepository>();
+builder.Services.AddScoped<IClienteService, ClienteService>();
+builder.Services.AddScoped<IProfissionalRepository, ProfissionalRepository>();
+builder.Services.AddScoped<IProfissionalService, ProfissionalService>();
+builder.Services.AddScoped<IServicoRepository, ServicoRepository>();
+builder.Services.AddScoped<IServicoService, ServicoService>();
+builder.Services.AddScoped<IConvenioRepository, ConvenioRepository>();
+builder.Services.AddScoped<IConvenioService, ConvenioService>();
+builder.Services.AddScoped<IAgendaService, AgendaService>();
+builder.Services.AddScoped<IAgendaRepository, AgendaRepository>();
+builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
+builder.Services.AddScoped<IUsuarioService, UsuarioService>();
+builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
 builder.Services.AddSingleton(new HorarioClinica(builder.Configuration));
 
@@ -28,7 +38,28 @@ var protecao = builder.Services.AddDataProtection().SetApplicationName("AgendaCl
 if (builder.Configuration["DataProtection:KeyPath"] is { Length: > 0 } keyPath)
     protecao.PersistKeysToFileSystem(new DirectoryInfo(keyPath));
 
-builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
+var tokens = new TokenService(builder.Configuration);
+builder.Services.AddSingleton<ITokenService>(tokens);
+builder.Services.AddAuthentication("AgendaClin")
+.AddPolicyScheme("AgendaClin", null, options =>
+{
+    options.ForwardDefaultSelector = context =>
+        context.Request.Headers.Authorization.ToString().StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
+            ? JwtBearerDefaults.AuthenticationScheme : CookieAuthenticationDefaults.AuthenticationScheme;
+})
+.AddJwtBearer(options =>
+{
+    options.TokenValidationParameters = tokens.Parametros();
+    options.Events = new JwtBearerEvents
+    {
+        OnTokenValidated = async context =>
+        {
+            if (!await SessaoValida(context.HttpContext, context.Principal!))
+                context.Fail("Sessão inválida.");
+        }
+    };
+})
+.AddCookie(options =>
 {
     options.Cookie.Name = "AgendaClin.Sessao";
     options.Cookie.HttpOnly = true;
@@ -39,13 +70,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     options.SlidingExpiration = false;
     options.Events.OnValidatePrincipal = async context =>
     {
-        var principal = context.Principal!;
-        if (!principal.IsInRole(nameof(AgendaClin.Enums.PerfilUsuario.Recepcao))) return;
-        var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
-        var id = int.Parse(principal.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        var hash = await db.Usuarios.Where(u => u.Id == id && u.Perfil == AgendaClin.Enums.PerfilUsuario.Recepcao)
-            .Select(u => u.SenhaHash).SingleOrDefaultAsync(context.HttpContext.RequestAborted);
-        if (hash == null || principal.FindFirstValue("versaoSenha") != SessaoService.VersaoSenha(hash))
+        if (!await SessaoValida(context.HttpContext, context.Principal!))
             context.RejectPrincipal();
     };
     options.Events.OnRedirectToLogin = context =>
@@ -70,7 +95,17 @@ builder.Services.AddRateLimiter(options =>
 builder.Services.AddControllers().AddJsonOptions(options =>
     options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(options =>
+{
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.Http, Scheme = "bearer", BearerFormat = "JWT"
+    });
+    options.AddSecurityRequirement(doc => new OpenApiSecurityRequirement
+    {
+        [new OpenApiSecuritySchemeReference("Bearer", doc)] = []
+    });
+});
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks().AddCheck<BancoHealthCheck>("mysql");
 
@@ -124,6 +159,15 @@ app.MapControllers();
 app.MapHealthChecks("/health", new HealthCheckOptions());
 await Inicializacao.Preparar(app);
 await app.RunAsync();
+
+static async Task<bool> SessaoValida(HttpContext context, ClaimsPrincipal principal)
+{
+    if (!int.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var id)) return false;
+    var repository = context.RequestServices.GetRequiredService<IUsuarioRepository>();
+    var usuario = await repository.BuscarPorId(id, context.RequestAborted);
+    return usuario != null && principal.IsInRole(usuario.Perfil.ToString())
+        && principal.FindFirstValue("versaoSenha") == AuthService.VersaoSenha(usuario.SenhaHash);
+}
 
 internal class BancoHealthCheck(IServiceScopeFactory scopes) : IHealthCheck
 {
