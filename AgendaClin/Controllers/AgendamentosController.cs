@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace AgendaClin.Controllers;
 
 [ApiController, Authorize, Route("api/agendamentos")]
-public class AgendamentosController(AgendaService service, HorarioClinica horario) : ControllerBase
+public class AgendamentosController(IAgendaService service, HorarioClinica horario) : ControllerBase
 {
     [HttpGet]
     public async Task<IReadOnlyList<AgendamentoDto>> Listar(

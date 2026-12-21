@@ -11,7 +11,7 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace AgendaClin.Controllers;
 
 [ApiController, Route("api/sessao")]
-public class SessaoController(SessaoService sessao) : ControllerBase
+public class SessaoController(IAuthService sessao) : ControllerBase
 {
     [HttpPost("entrar"), EnableRateLimiting("login")]
     public async Task<ActionResult<SessaoDto>> Entrar(LoginDto entrada, CancellationToken ct)
@@ -24,7 +24,7 @@ public class SessaoController(SessaoService sessao) : ControllerBase
         [
             new(ClaimTypes.NameIdentifier, usuario.Id.ToString()),
             new(ClaimTypes.Name, usuario.Nome),
-            new("versaoSenha", SessaoService.VersaoSenha(usuario.SenhaHash)),
+            new("versaoSenha", AuthService.VersaoSenha(usuario.SenhaHash)),
             new(ClaimTypes.Role, usuario.Perfil.ToString())
         ];
         var identidade = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);

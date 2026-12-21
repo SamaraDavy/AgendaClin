@@ -16,11 +16,28 @@ AgendaClin/
 ├── Repositories/   Consultas e gravações no banco
 ├── Models/         Agendamentos, pacientes, profissionais, serviços, convênios e usuários
 ├── DTOs/           Contratos de entrada e saída
-├── Data/           AppDbContext, inicialização e migrações
-├── wwwroot/        Interface de trabalho
+├── Data/           AppDbContext e inicialização
+├── Migrations/     Histórico de migrações do EF Core
+├── wwwroot/        Login e painel em páginas separadas
 ├── appsettings.json
 └── Program.cs
 ```
+
+## Arquitetura
+
+A organização segue [TesteWEBAPI](https://github.com/JMarcelloDias/TesteWEBAPI/tree/3cafd11). Cada controller recebe uma interface de serviço. Os serviços aplicam regras e usam interfaces de repositório registradas por requisição em Program.cs. O contexto do EF Core é compartilhado na mesma requisição para manter a reserva e a verificação de conflitos em uma transação.
+
+Exemplo de uma edição de paciente em `PUT /api/clientes/{id}`
+
+1. ClientesController recebe ClienteEntrada.
+2. IClienteService.Atualizar valida a operação e prepara o retorno ClienteDto.
+3. IClienteRepository busca a entidade e persiste pelo AppDbContext no MySQL 8.4.
+
+A interface usa index.html e login.js para entrar e painel.html e painel.js para trabalhar. O cookie HttpOnly mantém a sessão do navegador. A API aceita também JWT para clientes externos. O registro de recepcionistas continua restrito aos administradores. O cancelamento preserva o histórico das consultas.
+
+## Windows sem cartão
+
+Com Docker Desktop aberto, execute `Iniciar.cmd` e acesse http://127.0.0.1:18081. O pacote usa os volumes do projeto agendaclin-local. Se já utilizava o pacote Windows, faça backup, pare a versão antiga e preserve o arquivo .env da instalação. Veja [LEIA-ME.txt](LEIA-ME.txt). Nenhum serviço em nuvem é necessário.
 
 ## Executar localmente
 
@@ -39,6 +56,12 @@ Entre como administrador e abra **Usuários → Adicionar recepcionista**. Preen
 
 A tabela de usuários existente é reutilizada. Após a atualização, sessões antigas de recepcionistas exigem novo login.
 
+## JWT e Swagger
+
+Use `POST /api/auth/login` com login e senha e o cabeçalho `X-Agenda-Request: 1`. No Swagger, clique em Authorize e cole apenas o token. Nas chamadas diretas use `Authorization: Bearer <token>`. O cabeçalho de escrita também é exigido com JWT. Envie credenciais somente por HTTPS ou no localhost.
+
+O token expira após 15 minutos. A troca de senha invalida os acessos anteriores. A saída da interface encerra o cookie e não revoga tokens Bearer separados. Sem configuração, a chave JWT é aleatória por processo e reiniciar invalida tokens. Para persistir a chave, configure JWT_KEY no .env do Compose ou Jwt__Key diretamente na API com pelo menos 32 bytes aleatórios em Base64. Não versione segredos.
+
 ## Endpoints
 
 | Método | Rota | Operação |
@@ -46,6 +69,8 @@ A tabela de usuários existente é reutilizada. Após a atualização, sessões 
 | GET | `/health` | Retorna 200 com o banco pronto ou 503 se indisponível |
 | GET | `/swagger` | Interface Swagger, quando habilitada |
 | GET | `/swagger/v1/swagger.json` | Documento OpenAPI, quando habilitado |
+| POST | `/api/auth/login` | Emite JWT para clientes da API |
+| POST | `/api/auth/registrar` | Cria recepcionista (somente administrador) |
 | POST | `/api/sessao/entrar` | Valida login e senha e emite cookie |
 | GET | `/api/sessao` | Consulta o usuário autenticado |
 | POST | `/api/sessao/sair` | Encerra a sessão no navegador |
@@ -70,7 +95,7 @@ A listagem de agendamentos aceita `de` e `ate` em `AAAA-MM-DD`, com ambas as dat
 {"status":"Confirmado"}
 ```
 
-Envie o cookie emitido no login nos endpoints protegidos e o cabeçalho `X-Agenda-Request: 1` nas requisições de escrita. O Swagger UI inclui o cabeçalho e o navegador reutiliza o cookie após testar o login. Horários sobrepostos e transições incompatíveis retornam 409. Dados inválidos retornam 400 e cadastros ou agendamentos inexistentes na rota de detalhe ou edição retornam 404.
+Envie o cookie de sessão ou o token Bearer nos endpoints protegidos e o cabeçalho `X-Agenda-Request: 1` nas requisições de escrita. O Swagger UI inclui o cabeçalho e o navegador reutiliza o cookie após testar o login. Horários sobrepostos e transições incompatíveis retornam 409. Dados inválidos retornam 400 e cadastros ou agendamentos inexistentes na rota de detalhe ou edição retornam 404.
 
 ## Validação
 
@@ -85,3 +110,4 @@ Use um banco de testes com Swagger habilitado e defina AGENDA_LOGIN e AGENDA_PAS
 - `python scripts/smoke.py` cria dados fictícios e verifica a API, incluindo a troca de convênio após alterar a duração do serviço.
 - `python scripts/calendar_test.py` simula a virada de domingo para segunda-feira no navegador. Instale as dependências com `python -m pip install playwright` e `python -m playwright install chromium` ou indique o executável já instalado em CHROMIUM_PATH após instalar Playwright.
 - `python scripts/users_test.py` usa o mesmo ambiente Playwright e cria uma conta fictícia para testar permissões, edição e troca de senha. Execute apenas em banco de testes.
+- `python scripts/jwt_test.py` cria uma conta fictícia e verifica autorização JWT e invalidação após troca de senha.

@@ -6,7 +6,8 @@
   <meta name="theme-color" content="#0e766e">
   <title>AgendaClin · Agenda médica</title>
   <link rel="stylesheet" href="/styles.css">
-  <script src="/app.js" defer></script>
+  <script src="/common.js" defer></script>
+  <script src="/login.js" defer></script>
 </head>
 <body>
   <main id="login-view" class="login-view" hidden>
@@ -23,61 +24,5 @@
     </div>
     <div class="login-art" aria-hidden="true"><div class="login-mark" data-icon="brand"></div></div>
   </main>
-  <div id="app" class="app" hidden>
-    <aside class="sidebar">
-      <a class="brand" href="#agenda"><span class="brand-icon" data-icon="brand"></span><span>Agenda<span class="brand-emphasis">Clin</span><small>GESTÃO CLÍNICA</small></span></a>
-      <nav aria-label="Menu principal">
-        <p class="nav-label">ESPAÇO DE TRABALHO</p>
-        <a href="#agenda" data-page="agenda"><span data-icon="calendar"></span>Agenda<span class="nav-indicator"></span></a>
-        <p class="nav-label">CADASTROS</p>
-        <a href="#clientes" data-page="clientes"><span data-icon="patients"></span>Pacientes<span class="nav-indicator"></span></a>
-        <a href="#profissionais" data-page="profissionais"><span data-icon="stethoscope"></span>Profissionais<span class="nav-indicator"></span></a>
-        <a href="#servicos" data-page="servicos"><span data-icon="clipboard"></span>Serviços<span class="nav-indicator"></span></a>
-        <a href="#convenios" data-page="convenios"><span data-icon="shield"></span>Convênios<span class="nav-indicator"></span></a>
-        <a hidden id="users-link" href="#usuarios" data-page="usuarios"><span data-icon="users"></span>Usuários<span class="nav-indicator"></span></a>
-      </nav>
-      <div class="sidebar-footer"><span class="avatar" id="avatar"></span><div><strong id="user-name"></strong><small id="user-role"></small></div><button class="icon-button logout" id="logout" title="Sair" aria-label="Sair"><span data-icon="logout"></span></button></div>
-    </aside>
-    <div class="workspace">
-      <header class="topbar"><div class="crumb"><span>Operações</span><span data-icon="right"></span><strong id="crumb">Agenda</strong></div><div class="clinic-date"><span data-icon="calendar-small"></span><span id="today-label"></span></div></header>
-      <main class="content">
-        <div class="heading">
-          <div><h1 id="page-title">Agenda médica</h1><p id="page-description">Organize e acompanhe as consultas da clínica.</p></div>
-          <button type="button" class="button primary" id="main-action"><span data-icon="plus"></span><span id="action-label">Novo agendamento</span></button>
-        </div>
-        <p id="page-error" class="form-error" role="alert" hidden></p>
-        <section id="agenda-view" aria-label="Agenda de consultas">
-          <div class="metrics">
-            <article class="metric"><span class="metric-icon teal" data-icon="calendar"></span><div><p>Consultas na semana</p><strong id="metric-total">–</strong></div></article>
-            <article class="metric"><span class="metric-icon green" data-icon="check-circle"></span><div><p>Confirmadas</p><strong id="metric-confirmed">–</strong></div></article>
-            <article class="metric"><span class="metric-icon amber" data-icon="clock"></span><div><p>Aguardando confirmação</p><strong id="metric-pending">–</strong></div></article>
-            <article class="metric"><span class="metric-icon rose" data-icon="x-circle"></span><div><p>Canceladas</p><strong id="metric-cancelled">–</strong></div></article>
-          </div>
-          <div class="calendar-panel">
-            <div class="calendar-toolbar">
-              <div class="calendar-period">
-                <div class="week-controls"><button class="icon-button" id="prev-week" title="Semana anterior" aria-label="Semana anterior"><span data-icon="left"></span></button><button class="icon-button" id="next-week" title="Próxima semana" aria-label="Próxima semana"><span data-icon="right"></span></button></div>
-                <h2 id="week-label"></h2>
-                <button class="button small outline" id="current-week">Hoje</button>
-              </div>
-              <div class="calendar-filters">
-                <label class="select-wrap"><span class="sr-only">Profissional</span><span data-icon="patients"></span><select id="professional-filter"><option value="">Todos os profissionais</option></select></label>
-                <div class="segmented" aria-label="Modo de exibição"><button id="calendar-mode" aria-pressed="true" title="Calendário" aria-label="Calendário"><span data-icon="grid"></span></button><button id="list-mode" aria-pressed="false" title="Lista" aria-label="Lista"><span data-icon="list"></span></button></div>
-              </div>
-            </div>
-            <div id="calendar-scroll" class="calendar-scroll"><div id="calendar-head" class="calendar-head"></div><div id="calendar-body" class="calendar-body"></div></div>
-            <div id="list-view" class="table-wrap" hidden></div>
-            <div class="legend"><span><i class="dot agendado"></i>Agendado</span><span><i class="dot confirmado"></i>Confirmado</span><span><i class="dot realizado"></i>Realizado</span><span><i class="dot cancelado"></i>Cancelado</span><span><i class="dot faltou"></i>Faltou</span></div>
-          </div>
-        </section>
-        <section id="directory-view" class="calendar-panel" aria-label="Cadastros" hidden>
-          <div class="directory-toolbar"><label class="search"><span data-icon="search"></span><span class="sr-only">Pesquisar cadastros</span><input id="directory-search" type="search" placeholder="Pesquisar por nome"></label><span id="directory-count"></span></div>
-          <div id="directory-table" class="table-wrap"></div>
-        </section>
-      </main>
-    </div>
-  </div>
-  <dialog id="dialog"></dialog>
-  <div id="toast" class="toast" role="status" hidden></div>
 </body>
 </html>

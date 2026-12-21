@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Identity;
 
 namespace AgendaClin.Services;
 
-public class SessaoService(UsuariosRepository usuarios, IPasswordHasher<Usuario> hasher)
+public class AuthService(IUsuarioRepository usuarios, IPasswordHasher<Usuario> hasher) : IAuthService
 {
     public static string VersaoSenha(string hash) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(hash)));
