@@ -38,7 +38,20 @@ public static class Inicializacao
             }
         }
 
-        if (app.Environment.IsDevelopment() && app.Configuration.GetValue("Demo:Seed", false))
+        var apresentacao = app.Configuration.GetValue("Demo:Apresentacao", false);
+        if (apresentacao && !await db.Usuarios.AnyAsync(u => u.Login == "recepcao"))
+        {
+            var senhaRecepcao = app.Configuration["Demo:SenhaRecepcao"];
+            if (string.IsNullOrWhiteSpace(senhaRecepcao) || senhaRecepcao.Length is < 12 or > 256 || senhaRecepcao == senha)
+                throw new InvalidOperationException("Configure uma senha exclusiva para a recepção da demonstração.");
+            var conta = new Usuario { Nome = "Recepção Demo", Perfil = PerfilUsuario.Recepcao, Login = "recepcao" };
+            conta.SenhaHash = scope.ServiceProvider.GetRequiredService<IPasswordHasher<Usuario>>()
+                .HashPassword(conta, senhaRecepcao);
+            db.Usuarios.Add(conta);
+            await db.SaveChangesAsync();
+        }
+
+        if (apresentacao || (app.Environment.IsDevelopment() && app.Configuration.GetValue("Demo:Seed", false)))
             await Demonstracao.Criar(db, scope.ServiceProvider.GetRequiredService<HorarioClinica>());
     }
 }
