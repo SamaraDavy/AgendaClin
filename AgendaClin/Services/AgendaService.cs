@@ -35,6 +35,8 @@ public class AgendaService(AgendaRepository agenda, CadastrosRepository cadastro
         if (item.Status is not (StatusAgendamento.Agendado or StatusAgendamento.Confirmado))
             throw new RegraException(409, "Somente consultas agendadas ou confirmadas podem ser alteradas.");
 
+        // Uma edição cadastral mantém o intervalo originalmente reservado.
+        var manterIntervalo = id.HasValue && item.ServicoId == entrada.ServicoId && item.DataHora == inicioUtc;
         item.Cliente = await Cadastro<Cliente>(entrada.ClienteId, "paciente", ct);
         item.Profissional = await Cadastro<Profissional>(entrada.ProfissionalId, "profissional", ct);
         item.Servico = await Cadastro<Servico>(entrada.ServicoId, "serviço", ct);
@@ -44,13 +46,16 @@ public class AgendaService(AgendaRepository agenda, CadastrosRepository cadastro
         item.ServicoId = item.Servico.Id;
         item.ConvenioId = item.Convenio?.Id;
 
-        var fim = inicio.AddMinutes(item.Servico.DuracaoMinutos);
+        var fim = manterIntervalo
+            ? TimeZoneInfo.ConvertTimeFromUtc(item.Fim, horario.Fuso)
+            : inicio.AddMinutes(item.Servico.DuracaoMinutos);
         if (inicio.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ||
             inicio.Hour < horario.Inicio || fim > inicio.Date.AddHours(horario.Fim))
             throw new RegraException(400, "A consulta precisa caber no expediente de segunda a sexta.");
 
         item.DataHora = inicioUtc;
-        item.Fim = horario.ParaUtc(fim);
+        if (!manterIntervalo)
+            item.Fim = horario.ParaUtc(fim);
         if (await agenda.TemConflito(item, ct))
             throw new RegraException(409, "O profissional ou o paciente já tem uma consulta nesse intervalo.");
 

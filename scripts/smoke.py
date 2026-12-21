@@ -58,7 +58,7 @@ def main():
     clinician = fixture(client, "profissionais", "Profissional A", especialidade="Clínica geral")
     second_clinician = fixture(client, "profissionais", "Profissional B", especialidade="Clínica geral")
     service = fixture(client, "servicos", "Consulta", duracaoMinutos=30)
-    fixture(client, "convenios", "Convênio")
+    plan = fixture(client, "convenios", "Convênio")
     call(client, f"/api/clientes/{patient}", (200,), "PUT",
          {"nome": PREFIX + " Paciente A", "telefone": "(00) 90000-1234"})
 
@@ -97,6 +97,16 @@ def main():
         call(client, item_url + "/status", (409,), "PATCH", {"status": "Confirmado"})
         _, freed = call(client, endpoint, (201,), "POST", base)
         ids.append(freed["id"])
+
+        # A alteração de convênio deve preservar a reserva mesmo após reajuste da duração.
+        url = f"{endpoint}/{freed['id']}"
+        call(client, f"/api/servicos/{service}", (200,), "PUT",
+             {"nome": PREFIX + " Consulta", "duracaoMinutos": 60})
+        _, updated = call(client, url, (200,), "PUT", dict(base, convenioId=plan))
+        assert updated["fim"] == freed["fim"] and updated["convenio"]["id"] == plan
+        _, private = call(client, url, (200,), "PUT", base)
+        assert private["fim"] == freed["fim"] and private["convenio"] is None
+        call(client, endpoint, (409,), "POST", overlapping)
     finally:
         for appointment in ids:
             call(client, f"{endpoint}/{appointment}/status", (200,), "PATCH", {"status": "Cancelado"})

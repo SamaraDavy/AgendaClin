@@ -133,6 +133,22 @@ function clinicNow() {
 }
 function two(value) { return String(value).padStart(2, "0"); }
 
+function refreshClinicDay() {
+  if (!state.session || !state.config) return;
+  const today = clinicNow().slice(0, 10);
+  const previous = state.config.hoje;
+  if (today === previous) return;
+  state.config.hoje = today;
+  $("today-label").textContent = formatDate(today, { weekday: "long", day: "numeric", month: "long" });
+  if (state.week === monday(previous)) state.week = monday(today);
+  if (state.page === "agenda") void loadPage();
+}
+
+setInterval(refreshClinicDay, 60000);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) refreshClinicDay();
+});
+
 async function route() {
   if (!state.session) return;
   const hash = location.hash.slice(1);
@@ -475,7 +491,7 @@ $("main-action").onclick = async () => {
 };
 $("prev-week").onclick = () => { state.week = plusDays(state.week, -7); void loadPage(); };
 $("next-week").onclick = () => { state.week = plusDays(state.week, 7); void loadPage(); };
-$("current-week").onclick = () => { state.week = monday(state.config.hoje); void loadPage(); };
+$("current-week").onclick = () => { state.week = monday(clinicNow().slice(0, 10)); void loadPage(); };
 $("professional-filter").onchange = renderAgenda;
 $("calendar-mode").onclick = () => { state.view = "calendar"; renderAgenda(); };
 $("list-mode").onclick = () => { state.view = "list"; renderAgenda(); };

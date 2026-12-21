@@ -69,3 +69,10 @@ Envie o cookie emitido no login nos endpoints protegidos e o cabeçalho `X-Agend
 - `dotnet build -c Release` compila a solução.
 - `dotnet tool restore` disponibiliza a versão de `dotnet-ef` do projeto.
 - O roteiro de [implantação](docs/implantacao.md) inclui os testes no Swagger e um teste automatizado contra o banco de homologação.
+
+### Testes de regressão
+
+Use um banco de testes com Swagger habilitado e defina AGENDA_LOGIN e AGENDA_PASSWORD para um administrador. AGENDA_URL tem valor padrão http://localhost:8080.
+
+- `python scripts/smoke.py` cria dados fictícios e verifica a API, incluindo a troca de convênio após alterar a duração do serviço.
+- `python scripts/calendar_test.py` simula a virada de domingo para segunda-feira no navegador. Instale as dependências com `python -m pip install playwright` e `python -m playwright install chromium` ou indique o executável já instalado em CHROMIUM_PATH após instalar Playwright.
