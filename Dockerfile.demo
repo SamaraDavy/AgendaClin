@@ -1,0 +1,17 @@
+# syntax=docker/dockerfile:1
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+RUN --mount=type=bind,source=AgendaClin,target=/source \
+    cp -R /source /work && dotnet publish /work/AgendaClin.csproj -c Release -o /out/app && \
+    mkdir -p /out/runtime && cd /usr/share/dotnet && cp -r dotnet host shared /out/runtime/
+
+FROM mysql:8.4
+COPY --from=build /out/ /opt/demo/
+COPY demo/start.sh /opt/start.sh
+ENV DOTNET_ROOT=/opt/demo/runtime DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1 \
+    DOTNET_PROCESSOR_COUNT=1 DOTNET_GCHeapHardLimit=0x08000000 \
+    ASPNETCORE_ENVIRONMENT=Production Database__MigrateOnStartup=true \
+    Demo__Apresentacao=true Swagger__Enabled=false HOME=/tmp
+WORKDIR /opt/demo/app
+USER mysql
+EXPOSE 10000
+ENTRYPOINT ["/bin/bash", "/opt/start.sh"]
