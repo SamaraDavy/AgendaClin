@@ -1,6 +1,7 @@
 "use strict";
 
 const icons = {
+  users: '<circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M16 4a4 4 0 0 1 0 7m2 3q4 1 4 7"/>',
   brand: '<rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4m8-4v4M4 10h16m-8 2.7v5.6m-2.8-2.8h5.6"/>',
   calendar: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4m8-4v4M3 10h18m-13 5h2m4 0h2"/>',
   patients: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m2-15a3 3 0 0 1 0 6m4 9v-2a4 4 0 0 0-3-3.9"/>',
@@ -23,6 +24,7 @@ const icons = {
 };
 const statusNames = { Agendado: "Agendado", Confirmado: "Confirmado", Realizado: "Realizado", Cancelado: "Cancelado", Faltou: "Faltou" };
 const dirs = {
+  usuarios: { title: "Usuários", description: "Gerencie as contas de acesso da recepção.", singular: "recepcionista", field: "login", label: "Login" },
   clientes: { title: "Pacientes", description: "Gerencie os contatos dos pacientes da clínica.", singular: "paciente", field: "telefone", label: "Telefone" },
   profissionais: { title: "Profissionais", description: "Gerencie a equipe e suas especialidades.", singular: "profissional", field: "especialidade", label: "Especialidade" },
   servicos: { title: "Serviços", description: "Gerencie os tipos de consulta e suas durações.", singular: "serviço", field: "duracaoMinutos", label: "Duração" },
@@ -85,6 +87,7 @@ async function start(session) {
   const config = await api("configuracao");
   state.config = config;
   state.session = session;
+  $("users-link").hidden = session.perfil !== "Administrador";
   state.week = monday(config.hoje);
   state.catalog = {};
   $("login-view").hidden = true;
@@ -152,7 +155,7 @@ document.addEventListener("visibilitychange", () => {
 async function route() {
   if (!state.session) return;
   const hash = location.hash.slice(1);
-  state.page = Object.hasOwn(dirs, hash) ? hash : "agenda";
+  state.page = Object.hasOwn(dirs, hash) && (hash !== "usuarios" || canEdit(hash)) ? hash : "agenda";
   const dir = dirs[state.page];
   $("agenda-view").hidden = !!dir;
   $("directory-view").hidden = !dir;
@@ -161,6 +164,7 @@ async function route() {
   $("page-description").textContent = dir?.description ?? "Organize e acompanhe as consultas da clínica.";
   $("action-label").textContent = dir ? "Adicionar " + dir.singular : "Novo agendamento";
   $("main-action").hidden = !!dir && !canEdit(state.page);
+  $("directory-search").placeholder = state.page === "usuarios" ? "Pesquisar por nome ou login" : "Pesquisar por nome";
   $("directory-search").value = "";
   document.querySelectorAll("[data-page]").forEach((link) => {
     if (link.dataset.page === state.page) link.setAttribute("aria-current", "page");
@@ -311,7 +315,7 @@ function renderDirectory() {
   const page = state.page;
   const dir = dirs[page];
   const term = $("directory-search").value.trim().toLocaleLowerCase("pt-BR");
-  const records = (state.catalog[page] ?? []).filter((item) => item.nome.toLocaleLowerCase("pt-BR").includes(term));
+  const records = (state.catalog[page] ?? []).filter((item) => item.nome.toLocaleLowerCase("pt-BR").includes(term) || item.login?.includes(term));
   $("directory-count").textContent = records.length === 1 ? "1 registro" : records.length + " registros";
   if (!records.length) {
     $("directory-table").innerHTML = '<p class="empty">Nenhum cadastro encontrado.</p>';
@@ -361,12 +365,16 @@ const saveButton = '<button type="submit" class="button primary">Salvar</button>
 function editDirectory(item) {
   const page = state.page;
   const dir = dirs[page];
+  const password = page === "usuarios" ? '<label>' + (item ? "Nova senha (opcional)" : "Senha") +
+    '<input type="password" name="senha" autocomplete="new-password" minlength="12" maxlength="256"' +
+    (item ? "" : " required") + '></label><p class="form-note">Use de 12 a 256 caracteres.' +
+    (item ? " Deixe em branco para manter a senha atual. A troca encerra as sessões anteriores." : "") + '</p>' : "";
   const numeric = dir.field === "duracaoMinutos";
   const field = dir.field ? '<label>' + dir.label + '<input name="' + dir.field + '" required value="' +
     escapeHtml(item?.[dir.field] ?? (numeric ? 30 : "")) + '"' +
-    (numeric ? ' type="number" min="15" max="480" step="15"' : dir.field === "telefone" ? ' type="tel" maxlength="32"' : ' maxlength="120"') + '></label>' : "";
+    (numeric ? ' type="number" min="15" max="480" step="15"' : dir.field === "telefone" ? ' type="tel" maxlength="32"' : dir.field === "login" ? ' maxlength="100" autocomplete="off"' : ' maxlength="120"') + '></label>' : "";
   dialogContent((item ? "Editar " : "Adicionar ") + dir.singular,
-    '<label>Nome<input name="nome" required maxlength="120" value="' + escapeHtml(item?.nome) + '"></label>' + field,
+    '<label>Nome<input name="nome" required maxlength="120" value="' + escapeHtml(item?.nome) + '"></label>' + field + password,
     cancelButton + saveButton, async (data) => {
       if (numeric) data.duracaoMinutos = Number(data.duracaoMinutos);
       await api(page + (item ? "/" + item.id : ""), item ? "PUT" : "POST", data);
@@ -377,7 +385,7 @@ function editDirectory(item) {
 }
 
 async function editEvent(item, slot) {
-  const directories = Object.keys(dirs);
+  const directories = ["clientes", "profissionais", "servicos", "convenios"];
   const records = await Promise.all(directories.map((dir) => api(dir)));
   directories.forEach((dir, index) => { state.catalog[dir] = records[index]; });
   const dateTime = item?.inicio ?? slot ?? nextStart();

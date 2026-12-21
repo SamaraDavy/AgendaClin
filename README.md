@@ -33,6 +33,12 @@ Para popular um banco de demonstração vazio em desenvolvimento, configure `DEM
 
 Com o SDK .NET 10, também é possível rodar diretamente contra MySQL 8.4. Nas variáveis de ambiente, configure `ASPNETCORE_ENVIRONMENT=Development`, `ConnectionStrings__DefaultConnection`, `Database__MigrateOnStartup=true`, `Admin__Login` e `Admin__Password`. Execute `dotnet run --project AgendaClin --launch-profile http` e abra `http://localhost:5062`. O endereço e as credenciais do banco devem corresponder à instância usada.
 
+## Contas da recepção
+
+Entre como administrador e abra **Usuários → Adicionar recepcionista**. Preencha nome, login único sem espaços e senha de 12 a 256 caracteres. Para atualizar uma conta, pesquise pelo nome ou login e clique em **Editar**. Deixe a senha vazia para preservar a atual. Se definir uma nova senha, o recepcionista precisará entrar novamente.
+
+A tabela de usuários existente é reutilizada. Após a atualização, sessões antigas de recepcionistas exigem novo login.
+
 ## Endpoints
 
 | Método | Rota | Operação |
@@ -43,6 +49,8 @@ Com o SDK .NET 10, também é possível rodar diretamente contra MySQL 8.4. Nas 
 | POST | `/api/sessao/entrar` | Valida login e senha e emite cookie |
 | GET | `/api/sessao` | Consulta o usuário autenticado |
 | POST | `/api/sessao/sair` | Encerra a sessão no navegador |
+| GET, POST | `/api/usuarios` | Lista ou cria recepcionistas (administrador) |
+| PUT | `/api/usuarios/{id}` | Edita nome, login e senha opcional de recepcionista (administrador) |
 | GET | `/api/configuracao` | Retorna fuso, expediente e data atual da clínica |
 | GET, POST | `/api/clientes` | Lista ou cadastra pacientes |
 | PUT | `/api/clientes/{id}` | Edita um paciente |
@@ -76,3 +84,4 @@ Use um banco de testes com Swagger habilitado e defina AGENDA_LOGIN e AGENDA_PAS
 
 - `python scripts/smoke.py` cria dados fictícios e verifica a API, incluindo a troca de convênio após alterar a duração do serviço.
 - `python scripts/calendar_test.py` simula a virada de domingo para segunda-feira no navegador. Instale as dependências com `python -m pip install playwright` e `python -m playwright install chromium` ou indique o executável já instalado em CHROMIUM_PATH após instalar Playwright.
+- `python scripts/users_test.py` usa o mesmo ambiente Playwright e cria uma conta fictícia para testar permissões, edição e troca de senha. Execute apenas em banco de testes.

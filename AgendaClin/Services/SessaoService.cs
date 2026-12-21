@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using AgendaClin.Models;
 using AgendaClin.Repositories;
 using Microsoft.AspNetCore.Identity;
@@ -6,6 +8,9 @@ namespace AgendaClin.Services;
 
 public class SessaoService(UsuariosRepository usuarios, IPasswordHasher<Usuario> hasher)
 {
+    public static string VersaoSenha(string hash) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(hash)));
+
     private static readonly Usuario Referencia = new();
     private static readonly string HashReferencia =
         new PasswordHasher<Usuario>().HashPassword(Referencia, Guid.NewGuid().ToString("N"));

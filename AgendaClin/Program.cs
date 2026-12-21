@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using AgendaClin.Data;
@@ -36,6 +37,17 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
     options.ExpireTimeSpan = TimeSpan.FromHours(8);
     options.SlidingExpiration = false;
+    options.Events.OnValidatePrincipal = async context =>
+    {
+        var principal = context.Principal!;
+        if (!principal.IsInRole(nameof(AgendaClin.Enums.PerfilUsuario.Recepcao))) return;
+        var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+        var id = int.Parse(principal.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var hash = await db.Usuarios.Where(u => u.Id == id && u.Perfil == AgendaClin.Enums.PerfilUsuario.Recepcao)
+            .Select(u => u.SenhaHash).SingleOrDefaultAsync(context.HttpContext.RequestAborted);
+        if (hash == null || principal.FindFirstValue("versaoSenha") != SessaoService.VersaoSenha(hash))
+            context.RejectPrincipal();
+    };
     options.Events.OnRedirectToLogin = context =>
     {
         context.Response.StatusCode = StatusCodes.Status401Unauthorized;
