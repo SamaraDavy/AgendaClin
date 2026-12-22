@@ -9,7 +9,7 @@ const dirs = {
   convenios: { title: "Convênios", description: "Gerencie os convênios aceitos pela clínica.", singular: "convênio" }
 };
 const dialog = $("dialog");
-const state = { page: "agenda", view: "calendar", period: "week", catalog: {}, items: [], todayItems: [], request: 0 };
+const state = { page: "agenda", view: "calendar", period: "week", catalog: {}, items: [], todayItems: [], summaryReady: false, request: 0 };
 let toastTimer;
 
 async function start(session) {
@@ -23,11 +23,21 @@ async function start(session) {
   updateSidebar();
   state.catalog = {};
   $("app").hidden = false;
-  $("user-name").textContent = session.nome;
-  $("user-role").textContent = session.perfil === "Administrador" ? "Administração" : "Recepção";
-  $("avatar").textContent = session.nome.split(/\s+/).slice(0, 2).map((x) => x[0]).join("").toUpperCase();
+  const account = accountIdentity(session);
+  $("user-name").textContent = account.name;
+  $("user-role").textContent = account.caption;
+  $("avatar").textContent = account.initials;
   $("today-label").textContent = formatDate(config.hoje, { weekday: "long", day: "numeric", month: "long" });
   await route();
+}
+
+function accountIdentity(session) {
+  const role = session.perfil === "Administrador" ? "Administração" : "Recepção";
+  const raw = String(session.nome ?? "").trim();
+  const demoAccount = /^(recep[cç][aã]o|administra[cç][aã]o|administrador|admin) demo$/iu.test(raw);
+  const name = demoAccount || !raw ? role : raw;
+  return { name, caption: name === role ? "Sessão ativa" : role,
+    initials: name.split(/\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase() };
 }
 
 function notify(message) {
@@ -66,7 +76,10 @@ function refreshClinicDay() {
   if (!state.session || !state.config) return;
   const today = clinicNow().slice(0, 10);
   const previous = state.config.hoje;
-  if (today === previous) return;
+  if (today === previous) {
+    if (state.page === "agenda" && state.summaryReady) renderSummary();
+    return;
+  }
   state.config.hoje = today;
   $("today-label").textContent = formatDate(today, { weekday: "long", day: "numeric", month: "long" });
   if (state.focus === previous) state.focus = today;
@@ -108,6 +121,8 @@ async function loadPage() {
   showError($("page-error"));
   try {
     if (page === "agenda") {
+      state.summaryReady = false;
+      renderSummary();
       const [first, last] = periodRange();
       const today = state.config.hoje;
       $("agenda-loading").hidden = false;
@@ -123,6 +138,7 @@ async function loadPage() {
       state.catalog.profissionais = professionals;
       state.items = items;
       state.todayItems = todayItems;
+      state.summaryReady = true;
       $("agenda-loading").hidden = true;
       const select = $("professional-filter");
       const selected = select.value;
@@ -138,7 +154,7 @@ async function loadPage() {
   } catch (error) {
     if (!current()) return;
     if (page === "agenda") {
-      state.items = []; state.todayItems = [];
+      state.items = []; state.todayItems = []; state.summaryReady = false;
       $("agenda-loading").hidden = true;
       renderAgenda();
     } else {
@@ -170,27 +186,88 @@ function selectedProfessionals() {
   const chosen = $("professional-filter").value;
   return (state.catalog.profissionais ?? []).filter(pro => !chosen || String(pro.id) === chosen);
 }
-function countFreeToday(items, professionals) {
-  let free = 0;
+function freeSlotsToday(items, professionals, now = clinicNow()) {
+  const slots = [];
   const day = state.config.hoje;
-  const now = clinicNow();
   for (const pro of professionals) {
     for (let min = state.config.inicioExpediente * 60; min < state.config.fimExpediente * 60; min += 15) {
       const start = day + "T" + two(Math.floor(min / 60)) + ":" + two(min % 60);
-      if (availableAt(start, items, [pro], 15, now)) free++;
+      if (availableAt(start, items, [pro], 15, now)) slots.push({ professional: pro, start });
     }
   }
-  return free;
+  return slots;
+}
+function countFreeToday(items, professionals, now = clinicNow()) {
+  return freeSlotsToday(items, professionals, now).length;
+}
+function metricSnapshot(now = clinicNow()) {
+  const chosen = $("professional-filter").value;
+  const todayItems = state.todayItems.filter(item => !chosen || String(item.profissional.id) === chosen)
+    .sort((a,b) => a.inicio.localeCompare(b.inicio));
+  const professionals = selectedProfessionals();
+  return {
+    total: todayItems.filter(item => item.status !== "Cancelado"),
+    confirmed: todayItems.filter(item => item.status === "Confirmado"),
+    absent: todayItems.filter(item => item.status === "Faltou"),
+    free: freeSlotsToday(todayItems, professionals, now),
+    professionals
+  };
+}
+function renderSummary() {
+  const buttons = document.querySelectorAll("[data-metric]");
+  buttons.forEach(button => { button.disabled = !state.summaryReady; });
+  if (!state.summaryReady) {
+    ["total", "confirmed", "absent", "free"].forEach(key => { $("metric-" + key).textContent = "–"; });
+    return null;
+  }
+  const snapshot = metricSnapshot();
+  ["total", "confirmed", "absent", "free"].forEach(key => { $("metric-" + key).textContent = snapshot[key].length; });
+  return snapshot;
+}
+function metricTitle(key) {
+  return { total: "Consultas de hoje", confirmed: "Consultas confirmadas hoje", absent: "Faltas de hoje", free: "Horários livres hoje" }[key];
+}
+function appointmentDuration(item) {
+  const minute = value => Number(value.slice(11,13)) * 60 + Number(value.slice(14,16));
+  return minute(item.fim) - minute(item.inicio);
+}
+function metricDetails(key) {
+  if (!state.summaryReady || !metricTitle(key)) return;
+  const snap = renderSummary();
+  const records = snap[key];
+  const dateLabel = formatDate(state.config.hoje, { day: "numeric", month: "long", year: "numeric" });
+  const filterLabel = $("professional-filter").value && snap.professionals[0] ? snap.professionals[0].nome : "Todos os profissionais";
+  const subtitle = '<p class="summary-meta">' + escapeHtml(dateLabel + " · " + filterLabel) + '</p>';
+  let body;
+  if (key === "free") {
+    const groups = snap.professionals.map(pro => ({ pro, slots: records.filter(slot => slot.professional.id === pro.id) })).filter(group => group.slots.length);
+    body = subtitle + '<div class="summary-count"><strong>' + records.length + '</strong><span>' + (records.length === 1 ? "intervalo livre de 15 min" : "intervalos livres de 15 min") + '</span></div>' +
+      '<p class="form-note">Escolha um horário para iniciar o agendamento. A duração depende do serviço e pode exigir vários intervalos consecutivos.</p>' +
+      (groups.length ? groups.map(({pro, slots}) => '<section class="free-group"><h3>' + escapeHtml(pro.nome) + '<span>' + slots.length + (slots.length === 1 ? " intervalo" : " intervalos") + '</span></h3><div class="free-grid">' +
+        slots.map(slot => '<button type="button" class="button outline free-time" data-summary-slot="' + slot.start + '" data-professional="' + pro.id + '" aria-label="Agendar com ' +
+          escapeHtml(pro.nome) + ' às ' + slot.start.slice(11) + '">' + slot.start.slice(11) + '</button>').join("") + '</div></section>').join("") : '<p class="summary-empty">Nenhum intervalo livre para hoje.</p>');
+  } else {
+    body = subtitle + '<div class="summary-count"><strong>' + records.length + '</strong><span>' + (records.length === 1 ? "registro" : "registros") + '</span></div>' +
+      (records.length ? '<div class="summary-list">' + records.map(item =>
+        '<button type="button" class="summary-record" data-summary-event="' + item.id + '"><span class="summary-time"><strong>' + item.inicio.slice(11) + '</strong><small>até ' + item.fim.slice(11) + '</small></span>' +
+        '<span class="summary-person"><strong>' + escapeHtml(item.cliente.nome) + '</strong><small>' + escapeHtml(item.profissional.nome) + ' · ' + escapeHtml(item.servico.nome) + ' · ' + appointmentDuration(item) + ' min</small>' + badge(item.status) + '</span>' +
+        '<span class="summary-chevron">' + icon("right") + '</span></button>').join("") + '</div>' : '<p class="summary-empty">Nenhum registro para este indicador hoje.</p>');
+  }
+  dialogContent(metricTitle(key), body, cancelButton);
+  dialog.querySelectorAll("[data-summary-event]").forEach(button => button.onclick = () => {
+    const item = records.find(record => record.id === Number(button.dataset.summaryEvent));
+    if (item) details(item, key);
+  });
+  dialog.querySelectorAll("[data-summary-slot]").forEach(button => button.onclick = () => {
+    const slot = records.find(record => record.start === button.dataset.summarySlot && String(record.professional.id) === button.dataset.professional);
+    if (slot) void perform(dialog.querySelector("form"), () => editEvent(null, slot.start, slot.professional.id));
+  });
 }
 function renderAgenda() {
   const filtered = $("professional-filter").value;
-  const items = state.items.filter((item) => !filtered || String(item.profissional.id) === filtered);
-  const todayItems = state.todayItems.filter(item => !filtered || String(item.profissional.id) === filtered);
+  const items = state.items.filter(item => !filtered || String(item.profissional.id) === filtered);
   const professionals = selectedProfessionals();
-  $("metric-total").textContent = todayItems.filter(item => item.status !== "Cancelado").length;
-  $("metric-confirmed").textContent = todayItems.filter(item => item.status === "Confirmado").length;
-  $("metric-absent").textContent = todayItems.filter(item => item.status === "Faltou").length;
-  $("metric-free").textContent = countFreeToday(todayItems, professionals);
+  renderSummary();
   const [first, last] = periodRange();
   const days = state.period === "day" ? [first] : Array.from({ length: 5 }, (_, index) => plusDays(first, index));
   const month = input => formatDate(input, { month: "long" });
@@ -366,7 +443,7 @@ function editDirectory(item) {
     });
 }
 
-async function editEvent(item, slot) {
+async function editEvent(item, slot, professionalId) {
   const directories = ["clientes", "profissionais", "servicos", "convenios"];
   const records = await Promise.all(directories.map((dir) => api(dir)));
   directories.forEach((dir, index) => { state.catalog[dir] = records[index]; });
@@ -375,7 +452,9 @@ async function editEvent(item, slot) {
     '<select name="' + name + '" aria-label="' + label + '"' + (required ? ' required' : '') + '><option value="">' +
     placeholder + '</option>' + (name === "clienteId"
       ? entries.map((patient) => '<option value="' + patient.id + '">' + escapeHtml(patient.nome + " · " + patient.telefone) + '</option>').join("")
-      : options(entries)) + '</select></label>';
+      : name === "servicoId"
+        ? entries.map(service => '<option value="' + service.id + '">' + escapeHtml(service.nome) + ' · ' + Number(service.duracaoMinutos) + ' min</option>').join("")
+        : options(entries)) + '</select></label>';
   const patientSelect = '<label>Buscar paciente<input id="patient-search" type="search" placeholder="Nome ou telefone" autocomplete="off"></label>' +
     select("Paciente cadastrado", "clienteId", records[0], "Selecione o paciente", true);
   const patientFields = item ? patientSelect :
@@ -424,7 +503,7 @@ async function editEvent(item, slot) {
     if (matches.some(patient => String(patient.id) === selected)) elements.clienteId.value = selected;
     else if (term && matches.length === 1) elements.clienteId.value = matches[0].id;
   };
-  elements.profissionalId.value = item?.profissional.id ?? $("professional-filter").value;
+  elements.profissionalId.value = item?.profissional.id ?? professionalId ?? $("professional-filter").value;
   elements.servicoId.value = item?.servico.id ?? "";
   elements.convenioId.value = item?.convenio?.id ?? "";
   if (!item) {
@@ -485,7 +564,7 @@ function statusPrompt(item, status) {
     () => changeStatus(item, status));
   $("back-details").onclick = () => details(item);
 }
-function details(item) {
+function details(item, summaryKey) {
   const open = item.status === "Agendado" || item.status === "Confirmado";
   const started = item.inicio <= clinicNow();
   const values = [
@@ -498,7 +577,10 @@ function details(item) {
       (item.status === "Agendado" ? '<button type="button" class="button primary" data-status="Confirmado">' + icon("check") + 'Confirmar</button>' : '') +
       '<button type="button" class="button outline" id="edit-event">Reagendar</button><button type="button" class="button danger-outline" data-status="Cancelado">Cancelar</button>' +
       (started ? '<button type="button" class="button outline" data-status="Realizado">Registrar atendimento</button><button type="button" class="button outline" data-status="Faltou">Registrar falta</button>' : '') + '</div>' : '');
-  dialogContent("Detalhes da consulta", body, cancelButton);
+  dialogContent("Detalhes da consulta", body, summaryKey
+    ? '<button type="button" class="button outline" id="back-summary">Voltar ao resumo</button>' + cancelButton : cancelButton);
+  const back = $("back-summary");
+  if (back) back.onclick = () => metricDetails(summaryKey);
   const edit = $("edit-event");
   if (edit) edit.onclick = () => perform(dialog.querySelector("form"), () => editEvent(item));
   dialog.querySelectorAll("[data-status]").forEach(button => button.onclick = () => {
@@ -569,6 +651,8 @@ $("directory-table").onclick = (event) => {
   }
 };
 $("agenda-view").onclick = async (event) => {
+  const metric = event.target.closest("[data-metric]");
+  if (metric) { metricDetails(metric.dataset.metric); return; }
   const slot = event.target.closest("[data-slot]");
   const button = event.target.closest("[data-event]");
   const day = event.target.closest("[data-day]");

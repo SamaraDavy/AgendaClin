@@ -9,7 +9,7 @@ Na opção **Novo agendamento**, a recepção informa nome e telefone do novo pa
 - [Demonstração online](https://agendaclin-samara.onrender.com/painel.html#agenda)
 - [Repositório](https://github.com/SamaraDavy/AgendaClin)
 
-O sistema oferece modo claro e escuro no login e no painel; a preferência fica salva no navegador. A interface responsiva inclui menu recolhível, exibição diária, semanal e mensal em calendário ou lista, horários livres clicáveis, busca por telefone e ações rápidas para confirmar, reagendar e cancelar consultas. O resumo mostra as consultas, as confirmações, as faltas e os intervalos futuros livres de 15 minutos no dia, respeitando o filtro por profissional.
+O sistema oferece modo claro e escuro no login e no painel; a preferência fica salva no navegador. A interface responsiva inclui menu recolhível, exibição diária, semanal e mensal em calendário ou lista, horários livres clicáveis, busca por telefone e ações rápidas para confirmar, reagendar e cancelar consultas. O resumo mostra as consultas, as confirmações, as faltas e os intervalos futuros livres de 15 minutos no dia, respeitando o filtro por profissional. Os quatro indicadores são clicáveis: abrem os registros correspondentes, e os intervalos livres permitem iniciar um agendamento com profissional e horário preenchidos. A duração de cada serviço aparece na lista de seleção.
 
 ## 2. Tecnologias utilizadas
 
