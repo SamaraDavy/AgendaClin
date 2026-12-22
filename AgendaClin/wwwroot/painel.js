@@ -9,7 +9,7 @@ const dirs = {
   convenios: { title: "Convênios", description: "Gerencie os convênios aceitos pela clínica.", singular: "convênio" }
 };
 const dialog = $("dialog");
-const state = { page: "agenda", view: "calendar", catalog: {}, items: [], request: 0 };
+const state = { page: "agenda", view: "calendar", period: "week", catalog: {}, items: [], todayItems: [], request: 0 };
 let toastTimer;
 
 async function start(session) {
@@ -17,7 +17,10 @@ async function start(session) {
   state.config = config;
   state.session = session;
   $("users-link").hidden = session.perfil !== "Administrador";
-  state.week = monday(config.hoje);
+  state.focus = config.hoje;
+  if (matchMedia("(max-width: 580px)").matches) state.period = "day";
+  document.querySelectorAll("#main-nav a").forEach(a => { a.title = a.querySelector(".nav-text").textContent; a.setAttribute("aria-label", a.title); });
+  updateSidebar();
   state.catalog = {};
   $("app").hidden = false;
   $("user-name").textContent = session.nome;
@@ -66,7 +69,7 @@ function refreshClinicDay() {
   if (today === previous) return;
   state.config.hoje = today;
   $("today-label").textContent = formatDate(today, { weekday: "long", day: "numeric", month: "long" });
-  if (state.week === monday(previous)) state.week = monday(today);
+  if (state.focus === previous) state.focus = today;
   if (state.page === "agenda") void loadPage();
 }
 
@@ -87,13 +90,14 @@ async function route() {
   $("page-description").textContent = dir?.description ?? "Organize e acompanhe as consultas da clínica.";
   $("action-label").textContent = dir ? "Adicionar " + dir.singular : "Novo agendamento";
   $("main-action").hidden = !!dir && !canEdit(state.page);
-  $("directory-search").placeholder = state.page === "usuarios" ? "Pesquisar por nome ou login" : "Pesquisar por nome";
+  $("directory-search").placeholder = state.page === "usuarios" ? "Pesquisar por nome ou login" : state.page === "clientes" ? "Pesquisar por nome ou telefone" : "Pesquisar por nome";
   $("directory-search").value = "";
   document.querySelectorAll("[data-page]").forEach((link) => {
     if (link.dataset.page === state.page) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
   if (dir) $("directory-table").innerHTML = '<p class="empty">Carregando cadastros…</p>';
+  if (matchMedia("(max-width: 830px)").matches) { mobileOpen = false; updateSidebar(); }
   await loadPage();
 }
 
@@ -104,14 +108,22 @@ async function loadPage() {
   showError($("page-error"));
   try {
     if (page === "agenda") {
-      const week = state.week;
-      const [items, professionals] = await Promise.all([
-        api("agendamentos?de=" + week + "&ate=" + plusDays(week, 4)),
-        api("profissionais")
+      const [first, last] = periodRange();
+      const today = state.config.hoje;
+      $("agenda-loading").hidden = false;
+      $("calendar-scroll").hidden = $("month-view").hidden = $("list-view").hidden = true;
+      $("calendar-legend").hidden = true;
+      const periodRequest = api("agendamentos?de=" + first + "&ate=" + last);
+      const [items, professionals, todayItems] = await Promise.all([
+        periodRequest, api("profissionais"),
+        today >= first && today <= last ? periodRequest.then(records => records.filter(item => item.inicio.startsWith(today))) :
+          api("agendamentos?de=" + today + "&ate=" + today)
       ]);
       if (!current()) return;
       state.catalog.profissionais = professionals;
       state.items = items;
+      state.todayItems = todayItems;
+      $("agenda-loading").hidden = true;
       const select = $("professional-filter");
       const selected = select.value;
       select.innerHTML = '<option value="">Todos os profissionais</option>' + options(professionals);
@@ -126,7 +138,8 @@ async function loadPage() {
   } catch (error) {
     if (!current()) return;
     if (page === "agenda") {
-      state.items = [];
+      state.items = []; state.todayItems = [];
+      $("agenda-loading").hidden = true;
       renderAgenda();
     } else {
       $("directory-table").replaceChildren();
@@ -139,55 +152,109 @@ function options(records) {
   return records.map((item) => '<option value="' + item.id + '">' + escapeHtml(item.nome) + '</option>').join("");
 }
 
+function periodRange() {
+  if (state.period === "day") return [state.focus, state.focus];
+  if (state.period === "week") return [monday(state.focus), plusDays(monday(state.focus), 4)];
+  const first = state.focus.slice(0, 7) + "-01";
+  const next = date(first); next.setUTCMonth(next.getUTCMonth() + 1);
+  return [first, plusDays(dateKey(next), -1)];
+}
+function availableAt(start, items, professionals, duration = 15, now = clinicNow()) {
+  const startMinutes = Number(start.slice(11, 13)) * 60 + Number(start.slice(14, 16));
+  const end = start.slice(0, 11) + two(Math.floor((startMinutes + duration) / 60)) + ":" + two((startMinutes + duration) % 60);
+  if (start <= now || startMinutes + duration > state.config.fimExpediente * 60 || [0, 6].includes(date(start.slice(0, 10)).getUTCDay())) return false;
+  return professionals.some(pro => !items.some(item => item.profissional.id === pro.id &&
+    !["Cancelado"].includes(item.status) && item.inicio < end && item.fim > start));
+}
+function selectedProfessionals() {
+  const chosen = $("professional-filter").value;
+  return (state.catalog.profissionais ?? []).filter(pro => !chosen || String(pro.id) === chosen);
+}
+function countFreeToday(items, professionals) {
+  let free = 0;
+  const day = state.config.hoje;
+  const now = clinicNow();
+  for (const pro of professionals) {
+    for (let min = state.config.inicioExpediente * 60; min < state.config.fimExpediente * 60; min += 15) {
+      const start = day + "T" + two(Math.floor(min / 60)) + ":" + two(min % 60);
+      if (availableAt(start, items, [pro], 15, now)) free++;
+    }
+  }
+  return free;
+}
 function renderAgenda() {
   const filtered = $("professional-filter").value;
   const items = state.items.filter((item) => !filtered || String(item.profissional.id) === filtered);
-  $("metric-total").textContent = items.length;
-  $("metric-confirmed").textContent = items.filter((item) => item.status === "Confirmado").length;
-  $("metric-pending").textContent = items.filter((item) => item.status === "Agendado").length;
-  $("metric-cancelled").textContent = items.filter((item) => item.status === "Cancelado").length;
-
-  const days = Array.from({ length: 5 }, (_, index) => plusDays(state.week, index));
-  const first = days[0];
-  const last = days[4];
-  const month = (input) => formatDate(input, { month: "long" });
-  const firstYear = first.slice(0, 4) === last.slice(0, 4) ? "" : " de " + first.slice(0, 4);
-  const firstLabel = first.slice(5, 7) === last.slice(5, 7) ? Number(first.slice(8)) : Number(first.slice(8)) + " de " + month(first) + firstYear;
-  $("week-label").textContent = firstLabel + " – " + Number(last.slice(8)) + " de " + month(last) + " de " + last.slice(0, 4);
+  const todayItems = state.todayItems.filter(item => !filtered || String(item.profissional.id) === filtered);
+  const professionals = selectedProfessionals();
+  $("metric-total").textContent = todayItems.filter(item => item.status !== "Cancelado").length;
+  $("metric-confirmed").textContent = todayItems.filter(item => item.status === "Confirmado").length;
+  $("metric-absent").textContent = todayItems.filter(item => item.status === "Faltou").length;
+  $("metric-free").textContent = countFreeToday(todayItems, professionals);
+  const [first, last] = periodRange();
+  const days = state.period === "day" ? [first] : Array.from({ length: 5 }, (_, index) => plusDays(first, index));
+  const month = input => formatDate(input, { month: "long" });
+  const year = last.slice(0, 4);
+  const firstLabel = first.slice(0, 7) === last.slice(0, 7) ? Number(first.slice(8)) : Number(first.slice(8)) + " de " + month(first);
+  $("week-label").textContent = state.period === "day" ? formatDate(first, { weekday: "long", day: "numeric", month: "long" }) :
+    state.period === "month" ? month(first) + " de " + year :
+    firstLabel + " – " + Number(last.slice(8)) + " de " + month(last) + " de " + year;
+  $("period-count").textContent = items.length + (items.length === 1 ? " consulta" : " consultas") + " no período";
+  $("prev-week").setAttribute("aria-label", "Período anterior"); $("prev-week").title = "Período anterior";
+  $("next-week").setAttribute("aria-label", "Próximo período"); $("next-week").title = "Próximo período";
+  document.querySelectorAll("[data-period]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.period === state.period)));
   const isCalendar = state.view === "calendar";
-  $("calendar-scroll").hidden = !isCalendar;
+  const isMonth = state.period === "month";
+  $("calendar-scroll").hidden = !isCalendar || isMonth;
+  $("month-view").hidden = !isCalendar || !isMonth;
   $("list-view").hidden = isCalendar;
-  $("calendar-mode").setAttribute("aria-pressed", isCalendar);
-  $("list-mode").setAttribute("aria-pressed", !isCalendar);
-  if (!isCalendar) {
-    renderList(items);
-    return;
-  }
-
+  $("calendar-legend").hidden = !isCalendar;
+  $("calendar-mode").setAttribute("aria-pressed", String(isCalendar));
+  $("list-mode").setAttribute("aria-pressed", String(!isCalendar));
+  if (!isCalendar) { renderList(items); return; }
+  if (isMonth) { renderMonth(first, last, items); return; }
+  $("calendar-scroll").classList.toggle("day-calendar", state.period === "day");
   const hours = Array.from({ length: state.config.fimExpediente - state.config.inicioExpediente },
     (_, index) => state.config.inicioExpediente + index);
-  const weekdays = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta"];
   const today = state.config.hoje;
-  $("calendar-head").innerHTML = '<div>Horário</div>' + days.map((day, index) =>
-    '<div' + (day === today ? ' class="active-date" aria-current="date"' : '') + '>' + weekdays[index] +
+  $("calendar-head").innerHTML = '<div>Horário</div>' + days.map(day =>
+    '<div' + (day === today ? ' class="active-date" aria-current="date"' : '') + '>' + formatDate(day, { weekday: "long" }) +
     '<strong>' + Number(day.slice(8)) + '</strong></div>').join("");
-  let body = '<div class="calendar-column clock-column">' + hours.map((hour) =>
+  let body = '<div class="calendar-column clock-column">' + hours.map(hour =>
     '<span class="hour-label">' + two(hour) + ':00</span>').join("") + '</div>';
   const now = clinicNow();
   for (const day of days) {
     body += '<div class="calendar-column' + (day === today ? ' active-date' : '') + '">';
-    body += hours.map((hour) => {
-      const start = day + "T" + two(hour) + ":00";
-      return start > now
-        ? '<button class="slot" data-slot="' + start + '" aria-label="Agendar em ' + dateTimeLabel(start) + '">' + icon("plus") + '</button>'
-        : '<div class="slot" aria-hidden="true"></div>';
-    }).join("");
-    body += layoutEvents(items.filter((item) => item.inicio.startsWith(day)));
+    body += hours.flatMap(hour => [0, 15, 30, 45].map(min => {
+      const start = day + "T" + two(hour) + ":" + two(min);
+      return availableAt(start, items, professionals, 15, now)
+        ? '<button type="button" class="slot available" data-slot="' + start + '" title="Agendar às ' + start.slice(11) + '" aria-label="Agendar em ' + dateTimeLabel(start) + '">' + icon("plus") + '</button>'
+        : '<div class="slot unavailable" aria-hidden="true"></div>';
+    })).join("");
+    body += layoutEvents(items.filter(item => item.inicio.startsWith(day) && item.status !== "Cancelado").sort((a,b) => a.inicio.localeCompare(b.inicio)));
     body += '</div>';
   }
   $("calendar-body").innerHTML = body;
 }
-
+function renderMonth(first, last, items) {
+  const labels = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
+  const offset = (date(first).getUTCDay() + 6) % 7;
+  const cells = Array.from({ length: offset }, () => '<div class="month-cell outside" aria-hidden="true"></div>');
+  for (let day = first; day <= last; day = plusDays(day, 1)) {
+    const records = items.filter(item => item.inicio.startsWith(day));
+    const today = day === state.config.hoje;
+    const weekday = date(day).getUTCDay();
+    cells.push('<div class="month-cell' + (today ? ' is-today' : '') + ([0,6].includes(weekday) ? ' weekend' : '') + '">' +
+      '<button class="month-day" data-day="' + day + '" aria-label="Ver agenda de ' + formatDate(day, { day: "numeric", month: "long" }) + '"' +
+      (today ? ' aria-current="date"' : '') + '>' + Number(day.slice(8)) + '</button>' +
+      records.slice(0, 3).map(item => '<button type="button" class="month-event ' + item.status.toLowerCase() + '" data-event="' + item.id +
+      '" title="' + escapeHtml(item.cliente.nome + " · " + item.status) + '"><span>' + item.inicio.slice(11) + '</span> ' + escapeHtml(item.cliente.nome) + '</button>').join("") +
+      (records.length > 3 ? '<button class="month-more" data-day="' + day + '">+' + (records.length - 3) + ' consultas</button>' : '') +
+      '</div>');
+  }
+  while (cells.length % 7) cells.push('<div class="month-cell outside" aria-hidden="true"></div>');
+  $("month-view").innerHTML = '<div class="month-grid">' + labels.map(label => '<div class="month-heading">' + label + '</div>').join("") + cells.join("") + '</div>';
+}
 function layoutEvents(items) {
   const minutes = (value) => Number(value.slice(11, 13)) * 60 + Number(value.slice(14, 16));
   const origin = state.config.inicioExpediente * 60;
@@ -228,8 +295,10 @@ function renderList(items) {
     ? '<table><thead><tr><th scope="col">Data e horário</th><th scope="col">Paciente</th><th scope="col">Profissional</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead><tbody>' +
       items.map((item) => '<tr><td>' + dateTimeLabel(item.inicio) + '</td><td>' + escapeHtml(item.cliente.nome) +
         '</td><td>' + escapeHtml(item.profissional.nome) + '</td><td>' + badge(item.status) +
-        '</td><td><button class="button small outline" data-event="' + item.id + '">Detalhes</button></td></tr>').join("") + '</tbody></table>'
-    : '<p class="empty">Nenhuma consulta nesta semana.</p>';
+        '</td><td><div class="row-actions">' + (item.status === "Agendado" ? '<button class="button small outline" data-quick-confirm="' + item.id + '">Confirmar</button>' : '') +
+        (["Agendado","Confirmado"].includes(item.status) ? '<button class="button small outline" data-quick-edit="' + item.id + '">Reagendar</button><button class="button small danger-outline" data-quick-cancel="' + item.id + '">Cancelar</button>' : '') +
+        '<button class="button small outline" data-event="' + item.id + '">Detalhes</button></div></td></tr>').join("") + '</tbody></table>'
+    : '<p class="empty">Nenhuma consulta no período selecionado.</p>';
 }
 
 function canEdit(page) { return page === "clientes" || state.session?.perfil === "Administrador"; }
@@ -238,7 +307,10 @@ function renderDirectory() {
   const page = state.page;
   const dir = dirs[page];
   const term = $("directory-search").value.trim().toLocaleLowerCase("pt-BR");
-  const records = (state.catalog[page] ?? []).filter((item) => item.nome.toLocaleLowerCase("pt-BR").includes(term) || item.login?.includes(term));
+  const phone = term.replace(/\D/g, "");
+  const normalize = value => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
+  const records = (state.catalog[page] ?? []).filter(item => normalize(item.nome).includes(normalize(term)) ||
+    normalize(item.login).includes(normalize(term)) || (page === "clientes" && phone && String(item.telefone ?? "").replace(/\D/g, "").includes(phone)));
   $("directory-count").textContent = records.length === 1 ? "1 registro" : records.length + " registros";
   if (!records.length) {
     $("directory-table").innerHTML = '<p class="empty">Nenhum cadastro encontrado.</p>';
@@ -304,7 +376,8 @@ async function editEvent(item, slot) {
     placeholder + '</option>' + (name === "clienteId"
       ? entries.map((patient) => '<option value="' + patient.id + '">' + escapeHtml(patient.nome + " · " + patient.telefone) + '</option>').join("")
       : options(entries)) + '</select></label>';
-  const patientSelect = select("Paciente cadastrado", "clienteId", records[0], "Selecione o paciente", true);
+  const patientSelect = '<label>Buscar paciente<input id="patient-search" type="search" placeholder="Nome ou telefone" autocomplete="off"></label>' +
+    select("Paciente cadastrado", "clienteId", records[0], "Selecione o paciente", true);
   const patientFields = item ? patientSelect :
     '<label>Paciente<select name="tipoPaciente"><option value="novo">Novo paciente</option>' +
     '<option value="existente">Paciente já cadastrado</option></select></label>' +
@@ -333,13 +406,24 @@ async function editEvent(item, slot) {
         servicoId: Number(data.servicoId), convenioId: data.convenioId ? Number(data.convenioId) : null,
         inicio: data.data + "T" + data.hora
       });
-      state.week = monday(data.data);
+      state.focus = data.data;
       dialog.close();
       notify(item ? "Agendamento atualizado." : "Consulta agendada.");
       await loadPage();
     });
   const { elements } = dialog.querySelector("form");
   elements.clienteId.value = item?.cliente.id ?? "";
+  $("patient-search").oninput = event => {
+    const term = event.target.value.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
+    const digits = term.replace(/\D/g, "");
+    const selected = elements.clienteId.value;
+    const matches = records[0].filter(patient => patient.nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR").includes(term) ||
+      (digits && patient.telefone.replace(/\D/g, "").includes(digits)));
+    elements.clienteId.innerHTML = '<option value="">Selecione o paciente</option>' +
+      matches.map(patient => '<option value="' + patient.id + '">' + escapeHtml(patient.nome + " · " + patient.telefone) + '</option>').join("");
+    if (matches.some(patient => String(patient.id) === selected)) elements.clienteId.value = selected;
+    else if (term && matches.length === 1) elements.clienteId.value = matches[0].id;
+  };
   elements.profissionalId.value = item?.profissional.id ?? $("professional-filter").value;
   elements.servicoId.value = item?.servico.id ?? "";
   elements.convenioId.value = item?.convenio?.id ?? "";
@@ -368,7 +452,7 @@ async function editEvent(item, slot) {
 function nextStart() {
   const now = clinicNow();
   const today = now.slice(0, 10);
-  let day = state.week > today ? state.week : today;
+  let day = state.focus > today ? state.focus : today;
   let minutes = state.config.inicioExpediente * 60;
   if (day === today) {
     minutes = Math.max(minutes, 15 * (Math.floor((Number(now.slice(11, 13)) * 60 + Number(now.slice(14))) / 15) + 1));
@@ -387,35 +471,64 @@ function nextStart() {
   return day + "T" + two(Math.floor(minutes / 60)) + ":" + two(minutes % 60);
 }
 
+function changeStatus(item, status) {
+  const messages = { Confirmado: "Consulta confirmada.", Cancelado: "Consulta cancelada.", Realizado: "Atendimento registrado.", Faltou: "Falta registrada." };
+  return api("agendamentos/" + item.id + "/status", "PATCH", { status }).then(async () => {
+    dialog.close(); notify(messages[status]); await loadPage();
+  });
+}
+function statusPrompt(item, status) {
+  const cancel = status === "Cancelado";
+  dialogContent(cancel ? "Cancelar consulta?" : "Confirmar consulta?",
+    '<p>' + (cancel ? "A consulta permanecerá no histórico, mas o horário será liberado." : "Marcar esta consulta como confirmada?") + '</p><p class="form-note">' + escapeHtml(item.cliente.nome) + " · " + dateTimeLabel(item.inicio) + '</p>',
+    '<button type="button" class="button outline" id="back-details">Voltar</button><button type="submit" class="button ' + (cancel ? "danger" : "primary") + '">' + (cancel ? "Cancelar consulta" : "Confirmar consulta") + '</button>',
+    () => changeStatus(item, status));
+  $("back-details").onclick = () => details(item);
+}
 function details(item) {
   const open = item.status === "Agendado" || item.status === "Confirmado";
   const started = item.inicio <= clinicNow();
   const values = [
     ["Paciente", escapeHtml(item.cliente.nome)], ["Telefone", escapeHtml(item.cliente.telefone)], ["Profissional", escapeHtml(item.profissional.nome)],
     ["Serviço", escapeHtml(item.servico.nome)], ["Convênio", escapeHtml(item.convenio?.nome ?? "Particular")],
-    ["Horário", dateTimeLabel(item.inicio) + " – " + item.fim.slice(11)],
-    ["Status", badge(item.status)]
+    ["Horário", dateTimeLabel(item.inicio) + " – " + item.fim.slice(11)], ["Status", badge(item.status)]
   ];
-  let body = '<dl class="details">' + values.map(([label, value]) => '<dt>' + label + '</dt><dd>' + value + '</dd>').join("") + '</dl>';
-  if (open) {
-    const statuses = [["Cancelado", "Cancelar consulta"]];
-    if (item.status === "Agendado") statuses.unshift(["Confirmado", "Confirmar consulta"]);
-    if (started) statuses.push(["Realizado", "Registrar atendimento"], ["Faltou", "Registrar falta"]);
-    body += '<label>Alterar status<select name="status" aria-label="Alterar status" required><option value="">Selecione a ação</option>' +
-      statuses.map(([status, label]) => '<option value="' + status + '">' + label + '</option>').join("") + '</select></label>';
-  }
-  dialogContent("Detalhes da consulta", body, cancelButton +
-    (open ? '<button type="button" class="button outline" id="edit-event">Editar consulta</button>' +
-      '<button type="submit" class="button primary">Atualizar status</button>' : ''), async ({ status }) => {
-    await api("agendamentos/" + item.id + "/status", "PATCH", { status });
-    dialog.close();
-    notify("Status atualizado.");
-    await loadPage();
-  });
+  const body = '<dl class="details">' + values.map(([label, value]) => '<dt>' + label + '</dt><dd>' + value + '</dd>').join("") + '</dl>' +
+    (open ? '<div class="quick-actions"><p>Ações da consulta</p>' +
+      (item.status === "Agendado" ? '<button type="button" class="button primary" data-status="Confirmado">' + icon("check") + 'Confirmar</button>' : '') +
+      '<button type="button" class="button outline" id="edit-event">Reagendar</button><button type="button" class="button danger-outline" data-status="Cancelado">Cancelar</button>' +
+      (started ? '<button type="button" class="button outline" data-status="Realizado">Registrar atendimento</button><button type="button" class="button outline" data-status="Faltou">Registrar falta</button>' : '') + '</div>' : '');
+  dialogContent("Detalhes da consulta", body, cancelButton);
   const edit = $("edit-event");
   if (edit) edit.onclick = () => perform(dialog.querySelector("form"), () => editEvent(item));
+  dialog.querySelectorAll("[data-status]").forEach(button => button.onclick = () => {
+    const status = button.dataset.status;
+    if (["Confirmado","Cancelado"].includes(status)) statusPrompt(item,status);
+    else void perform(dialog.querySelector("form"), () => changeStatus(item, status));
+  });
 }
 
+let desktopCollapsed = false;
+try { desktopCollapsed = localStorage.getItem("agendaclin.sidebar") === "collapsed"; } catch {}
+let mobileOpen = false;
+const mobileLayout = matchMedia("(max-width: 830px)");
+function updateSidebar() {
+  const mobile = mobileLayout.matches;
+  $("app").classList.toggle("sidebar-collapsed", !mobile && desktopCollapsed);
+  $("app").classList.toggle("mobile-menu-open", mobile && mobileOpen);
+  const expanded = mobile ? mobileOpen : !desktopCollapsed;
+  const toggle = $("sidebar-toggle");
+  toggle.setAttribute("aria-expanded", String(expanded));
+  toggle.setAttribute("aria-label", expanded ? "Recolher menu" : "Expandir menu");
+  toggle.title = toggle.getAttribute("aria-label");
+  toggle.innerHTML = icon(mobile ? "menu" : expanded ? "panel-left" : "panel-right");
+}
+$("sidebar-toggle").onclick = () => {
+  if (mobileLayout.matches) mobileOpen = !mobileOpen;
+  else { desktopCollapsed = !desktopCollapsed; try { localStorage.setItem("agendaclin.sidebar", desktopCollapsed ? "collapsed" : "expanded"); } catch {} }
+  updateSidebar();
+};
+mobileLayout.addEventListener("change", updateSidebar);
 $("logout").onclick = async () => {
   try {
     await api("sessao/sair", "POST");
@@ -432,9 +545,18 @@ $("main-action").onclick = async () => {
     showError($("page-error"), error.message);
   }
 };
-$("prev-week").onclick = () => { state.week = plusDays(state.week, -7); void loadPage(); };
-$("next-week").onclick = () => { state.week = plusDays(state.week, 7); void loadPage(); };
-$("current-week").onclick = () => { state.week = monday(clinicNow().slice(0, 10)); void loadPage(); };
+function movePeriod(direction) {
+  if (state.period === "month") { const next = date(state.focus.slice(0,7) + "-01"); next.setUTCMonth(next.getUTCMonth() + direction); state.focus = dateKey(next); }
+  else state.focus = plusDays(state.focus, direction * (state.period === "week" ? 7 : 1));
+  void loadPage();
+}
+$("prev-week").onclick = () => movePeriod(-1);
+$("next-week").onclick = () => movePeriod(1);
+$("current-week").onclick = () => { state.focus = clinicNow().slice(0, 10); void loadPage(); };
+document.querySelectorAll("[data-period]").forEach(button => button.onclick = () => {
+  state.period = button.dataset.period;
+  void loadPage();
+});
 $("professional-filter").onchange = renderAgenda;
 $("calendar-mode").onclick = () => { state.view = "calendar"; renderAgenda(); };
 $("list-mode").onclick = () => { state.view = "list"; renderAgenda(); };
@@ -449,7 +571,17 @@ $("directory-table").onclick = (event) => {
 $("agenda-view").onclick = async (event) => {
   const slot = event.target.closest("[data-slot]");
   const button = event.target.closest("[data-event]");
+  const day = event.target.closest("[data-day]");
+  const confirm = event.target.closest("[data-quick-confirm]");
+  const edit = event.target.closest("[data-quick-edit]");
+  const cancel = event.target.closest("[data-quick-cancel]");
   try {
+    if (day) { state.focus = day.dataset.day; state.period = "day"; state.view = "calendar"; await loadPage(); return; }
+    if (confirm || edit || cancel) {
+      const item = state.items.find(record => record.id === Number(confirm?.dataset.quickConfirm ?? edit?.dataset.quickEdit ?? cancel?.dataset.quickCancel));
+      if (item) { if (confirm || cancel) statusPrompt(item, confirm ? "Confirmado" : "Cancelado"); else await editEvent(item); }
+      return;
+    }
     if (slot) await editEvent(null, slot.dataset.slot);
     if (button) {
       const item = state.items.find((record) => record.id === Number(button.dataset.event));

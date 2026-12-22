@@ -4,6 +4,16 @@ function openPanel() {
   location.replace("/painel.html" + location.hash);
 }
 
+$("password-toggle").onclick = () => {
+  const password = $("login-password");
+  const visible = password.type === "password";
+  password.type = visible ? "text" : "password";
+  const label = visible ? "Ocultar senha" : "Mostrar senha";
+  $("password-toggle").setAttribute("aria-label", label);
+  $("password-toggle").title = label;
+  $("password-toggle").innerHTML = icon(visible ? "eye-off" : "eye");
+};
+
 $("login-form").onsubmit = async (event) => {
   event.preventDefault();
   const form = event.currentTarget;

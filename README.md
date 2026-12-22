@@ -4,7 +4,7 @@ Sistema interno de agendamento médico. A recepção pode cadastrar pacientes, c
 
 Em **Novo agendamento**, a recepção pode informar o nome e o telefone de um novo paciente na própria agenda, sem precisar abrir a tela de cadastro. O paciente e a consulta são salvos juntos. Para retornos, selecione **Paciente já cadastrado**.
 
-O sistema oferece modo claro e escuro no login e no painel; a preferência fica salva no navegador.
+O sistema oferece modo claro e escuro no login e no painel; a preferência fica salva no navegador. A interface responsiva inclui menu recolhível, exibição diária, semanal e mensal em calendário ou lista, horários livres clicáveis, busca por telefone e ações rápidas para confirmar, reagendar e cancelar consultas. O resumo mostra as consultas, as confirmações, as faltas e os intervalos futuros livres de 15 minutos no dia, respeitando o filtro por profissional.
 
 - [Documentação funcional](docs/funcional.md)
 - [Implantação e validação em produção](docs/implantacao.md)
