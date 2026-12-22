@@ -301,21 +301,35 @@ async function editEvent(item, slot) {
   const dateTime = item?.inicio ?? slot ?? nextStart();
   const select = (label, name, entries, placeholder, required) => '<label>' + label +
     '<select name="' + name + '" aria-label="' + label + '"' + (required ? ' required' : '') + '><option value="">' +
-    placeholder + '</option>' + options(entries) + '</select></label>';
-  const incomplete = records.slice(0, 3).some((entries) => !entries.length);
+    placeholder + '</option>' + (name === "clienteId"
+      ? entries.map((patient) => '<option value="' + patient.id + '">' + escapeHtml(patient.nome + " · " + patient.telefone) + '</option>').join("")
+      : options(entries)) + '</select></label>';
+  const patientSelect = select("Paciente cadastrado", "clienteId", records[0], "Selecione o paciente", true);
+  const patientFields = item ? patientSelect :
+    '<label>Paciente<select name="tipoPaciente"><option value="novo">Novo paciente</option>' +
+    '<option value="existente">Paciente já cadastrado</option></select></label>' +
+    '<div id="new-patient-fields" class="patient-fields">' +
+    '<label>Nome do paciente<input name="nomePaciente" required maxlength="120" autocomplete="off" placeholder="Nome completo"></label>' +
+    '<label>Telefone<input name="telefonePaciente" type="tel" required maxlength="32" autocomplete="off" placeholder="(00) 00000-0000"></label>' +
+    '<p class="form-note">O paciente será cadastrado automaticamente ao salvar a consulta.</p></div>' +
+    '<div id="existing-patient-fields" hidden>' + patientSelect + '</div>';
+  const incomplete = !records[1].length || !records[2].length;
   dialogContent(item ? "Editar agendamento" : "Novo agendamento",
-    select("Paciente", "clienteId", records[0], "Selecione o paciente", true) +
+    patientFields +
     select("Profissional", "profissionalId", records[1], "Selecione o profissional", true) +
     '<div class="fields">' + select("Serviço", "servicoId", records[2], "Selecione o serviço", true) +
     select("Convênio", "convenioId", records[3], "Particular", false) +
     '</div><div class="fields"><label>Data<input type="date" name="data" required value="' + dateTime.slice(0, 10) +
     '"></label><label>Horário<input type="time" name="hora" required step="900" value="' + dateTime.slice(11) +
     '"></label></div><p class="form-note">' + (incomplete
-      ? "Cadastre um paciente, um profissional e um serviço antes de agendar."
+      ? "É necessário ter ao menos um profissional e um serviço cadastrados."
       : "Os horários seguem o fuso da clínica (" + escapeHtml(state.config.fusoHorario) + ").") + '</p>',
-    cancelButton + (incomplete ? "" : saveButton), async (data) => {
+    cancelButton + (incomplete ? "" : item ? saveButton : '<button type="submit" class="button primary">Agendar consulta</button>'), async (data) => {
+      const novo = !item && data.tipoPaciente === "novo";
+      const paciente = novo ? { novoPaciente: { nome: data.nomePaciente.trim(), telefone: data.telefonePaciente.trim() } }
+        : { clienteId: Number(data.clienteId) };
       await api("agendamentos" + (item ? "/" + item.id : ""), item ? "PUT" : "POST", {
-        clienteId: Number(data.clienteId), profissionalId: Number(data.profissionalId),
+        ...paciente, profissionalId: Number(data.profissionalId),
         servicoId: Number(data.servicoId), convenioId: data.convenioId ? Number(data.convenioId) : null,
         inicio: data.data + "T" + data.hora
       });
@@ -329,6 +343,26 @@ async function editEvent(item, slot) {
   elements.profissionalId.value = item?.profissional.id ?? $("professional-filter").value;
   elements.servicoId.value = item?.servico.id ?? "";
   elements.convenioId.value = item?.convenio?.id ?? "";
+  if (!item) {
+    const updatePatientMode = () => {
+      const novo = elements.tipoPaciente.value === "novo";
+      $("new-patient-fields").hidden = !novo;
+      $("existing-patient-fields").hidden = novo;
+      elements.clienteId.disabled = novo;
+      elements.nomePaciente.disabled = !novo;
+      elements.telefonePaciente.disabled = !novo;
+      if (!novo && !elements.clienteId.value) {
+        const normalizePhone = (phone) => phone.replace(/[^0-9]/g, "") || phone.trim();
+        const name = elements.nomePaciente.value.trim().toLocaleLowerCase("pt-BR");
+        const phone = normalizePhone(elements.telefonePaciente.value);
+        const matches = records[0].filter((patient) => patient.nome.trim().toLocaleLowerCase("pt-BR") === name
+          && normalizePhone(patient.telefone) === phone);
+        if (matches.length === 1) elements.clienteId.value = matches[0].id;
+      }
+    };
+    elements.tipoPaciente.addEventListener("change", updatePatientMode);
+    updatePatientMode();
+  }
 }
 
 function nextStart() {
@@ -357,7 +391,7 @@ function details(item) {
   const open = item.status === "Agendado" || item.status === "Confirmado";
   const started = item.inicio <= clinicNow();
   const values = [
-    ["Paciente", escapeHtml(item.cliente.nome)], ["Profissional", escapeHtml(item.profissional.nome)],
+    ["Paciente", escapeHtml(item.cliente.nome)], ["Telefone", escapeHtml(item.cliente.telefone)], ["Profissional", escapeHtml(item.profissional.nome)],
     ["Serviço", escapeHtml(item.servico.nome)], ["Convênio", escapeHtml(item.convenio?.nome ?? "Particular")],
     ["Horário", dateTimeLabel(item.inicio) + " – " + item.fim.slice(11)],
     ["Status", badge(item.status)]

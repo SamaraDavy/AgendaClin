@@ -4,6 +4,8 @@
 
 O AgendaClin é um sistema web interno destinado à gestão de agendamentos médicos. Permite à recepção cadastrar pacientes, organizar consultas, consultar horários e acompanhar o status dos atendimentos. Administradores também gerenciam profissionais, serviços, convênios e contas de recepcionistas.
 
+Na opção **Novo agendamento**, a recepção informa nome e telefone do novo paciente e os dados da consulta na mesma tela. O paciente é cadastrado automaticamente junto com a reserva. Para retornos, basta escolher **Paciente já cadastrado**.
+
 - [Demonstração online](https://agendaclin-apresentacao.onrender.com/painel.html#agenda)
 - [Repositório](https://github.com/SamaraDavy/AgendaClin)
 
@@ -68,6 +70,8 @@ Entre com as credenciais administrativas configuradas. Para dados fictícios em 
 | GET | `/health` | Verificar disponibilidade do banco |
 
 Os endpoints protegidos exigem cookie de sessão ou token Bearer. As requisições de escrita exigem `X-Agenda-Request: 1`. O JWT expira em 15 minutos. O cadastro e a edição de profissionais, serviços e convênios são administrativos.
+
+Para criar uma consulta em `POST /api/agendamentos`, envie `clienteId` (paciente cadastrado) ou `novoPaciente: { nome, telefone }` (cadastro rápido), além de `profissionalId`, `servicoId`, `convenioId` (nulo para particular) e `inicio` (`AAAA-MM-DDTHH:mm`). O cadastro rápido e a reserva são confirmados na mesma transação. Na edição, informe `clienteId`.
 
 A agenda aceita filtros `de`, `ate`, `profissionalId` e `status`, com intervalo máximo de 31 dias. O cancelamento preserva o histórico. Conflitos de horário ou transições incompatíveis retornam HTTP 409; dados inválidos, 400; registros inexistentes, 404.
 

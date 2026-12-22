@@ -38,7 +38,31 @@ public class AgendaService(IAgendaRepository agenda, IClienteRepository clientes
 
         // Uma edição cadastral mantém o intervalo originalmente reservado.
         var manterIntervalo = id.HasValue && item.ServicoId == entrada.ServicoId && item.DataHora == inicioUtc;
-        item.Cliente = await Cadastro<Cliente>(clientes.Buscar, entrada.ClienteId, "paciente", ct);
+        if (entrada.ClienteId.HasValue == (entrada.NovoPaciente is not null))
+            throw new RegraException(400, "Selecione um paciente cadastrado ou informe os dados do novo paciente.");
+        if (id.HasValue && entrada.NovoPaciente is not null)
+            throw new RegraException(400, "Na edição, selecione um paciente cadastrado.");
+
+        if (entrada.NovoPaciente is { } novo)
+        {
+            var nome = novo.Nome?.Trim() ?? "";
+            var telefone = novo.Telefone?.Trim() ?? "";
+            if (nome.Length is < 1 or > 120 || telefone.Length is < 1 or > 32)
+                throw new RegraException(400, "Informe o nome e o telefone do paciente.");
+
+            var telefoneNormalizado = NormalizarTelefone(telefone);
+            var existentes = await clientes.ListarTodos(ct);
+            if (existentes.Any(c => string.Equals(c.Nome.Trim(), nome, StringComparison.OrdinalIgnoreCase)
+                && NormalizarTelefone(c.Telefone) == telefoneNormalizado))
+                throw new RegraException(409, "Já existe um paciente com esse nome e telefone. Selecione o paciente cadastrado.");
+
+            // A nova entidade é persistida junto com a consulta, somente após validar a reserva.
+            item.Cliente = new Cliente { Nome = nome, Telefone = telefone };
+        }
+        else
+        {
+            item.Cliente = await Cadastro<Cliente>(clientes.Buscar, entrada.ClienteId!.Value, "paciente", ct);
+        }
         item.Profissional = await Cadastro<Profissional>(profissionais.Buscar, entrada.ProfissionalId, "profissional", ct);
         item.Servico = await Cadastro<Servico>(servicos.Buscar, entrada.ServicoId, "serviço", ct);
         item.Convenio = entrada.ConvenioId is int convenioId ? await Cadastro<Convenio>(convenios.Buscar, convenioId, "convênio", ct) : null;
@@ -94,6 +118,12 @@ public class AgendaService(IAgendaRepository agenda, IClienteRepository clientes
         }
         await transacao.CommitAsync(ct);
         return Mapear(item);
+    }
+
+    private static string NormalizarTelefone(string telefone)
+    {
+        var digitos = string.Concat(telefone.Where(char.IsAsciiDigit));
+        return digitos.Length > 0 ? digitos : telefone.Trim();
     }
 
     private async Task<T> Cadastro<T>(Func<int, CancellationToken, ValueTask<T?>> buscar, int id, string nome, CancellationToken ct) where T : class =>
