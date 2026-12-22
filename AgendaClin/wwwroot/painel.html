@@ -25,7 +25,7 @@
         <a href="#convenios" data-page="convenios"><span data-icon="shield"></span><span class="nav-text">Convênios</span><span class="nav-indicator"></span></a>
         <a hidden id="users-link" href="#usuarios" data-page="usuarios"><span data-icon="users"></span><span class="nav-text">Usuários</span><span class="nav-indicator"></span></a>
       </nav>
-      <div class="sidebar-footer"><span class="avatar" id="avatar"></span><div><strong id="user-name"></strong><small id="user-role"></small></div><button class="icon-button logout" id="logout" title="Sair" aria-label="Sair"><span data-icon="logout"></span></button></div>
+      <div class="sidebar-footer"><div class="account-profile"><span class="avatar" id="avatar"></span><div class="account-name"><strong id="user-name"></strong><small id="user-role"></small></div></div><button type="button" class="button outline logout" id="logout" title="Encerrar sessão" aria-label="Encerrar sessão"><span data-icon="logout"></span><span class="logout-label">Sair</span></button></div>
     </aside>
     <div class="workspace">
       <header class="topbar"><div class="topbar-start"><button type="button" id="sidebar-toggle" class="icon-button" title="Recolher menu" aria-label="Recolher menu" aria-controls="sidebar" aria-expanded="true"><span data-icon="panel-left"></span></button><div class="crumb"><span>Operações</span><span data-icon="right"></span><strong id="crumb">Agenda</strong></div></div><div class="topbar-actions"><div class="clinic-date"><span data-icon="calendar-small"></span><span id="today-label"></span></div><button type="button" id="theme-toggle" class="button outline theme-toggle" aria-label="Ativar modo escuro" title="Ativar modo escuro"><span class="theme-icon" data-icon="moon"></span><span class="theme-label">Modo escuro</span></button></div></header>
@@ -34,14 +34,13 @@
           <div><h1 id="page-title">Agenda médica</h1><p id="page-description">Organize e acompanhe as consultas da clínica.</p></div>
           <button type="button" class="button primary" id="main-action"><span data-icon="plus"></span><span id="action-label">Novo agendamento</span></button>
         </div>
-        <p class="form-note demo-note">Ambiente de teste: os registros são temporários. Não utilize dados reais.</p>
         <p id="page-error" class="form-error" role="alert" hidden></p>
         <section id="agenda-view" aria-label="Agenda de consultas">
           <div class="metrics" aria-label="Resumo de hoje">
-            <article class="metric"><span class="metric-icon teal" data-icon="calendar"></span><div><p>Consultas hoje</p><strong id="metric-total">–</strong></div></article>
-            <article class="metric"><span class="metric-icon green" data-icon="check-circle"></span><div><p>Confirmadas hoje</p><strong id="metric-confirmed">–</strong></div></article>
-            <article class="metric"><span class="metric-icon rose" data-icon="x-circle"></span><div><p>Faltas hoje</p><strong id="metric-absent">–</strong></div></article>
-            <article class="metric" title="Intervalos futuros de 15 minutos, por profissional. Serviços mais longos exigem intervalos consecutivos."><span class="metric-icon amber" data-icon="clock"></span><div><p>Intervalos livres hoje</p><strong id="metric-free">–</strong><small>15 min por profissional</small></div></article>
+            <button type="button" class="metric metric-link" data-metric="total" aria-haspopup="dialog" disabled><span class="metric-icon teal" data-icon="calendar"></span><span class="metric-content"><span class="metric-label">Consultas hoje</span><strong id="metric-total">–</strong></span><span class="metric-arrow" data-icon="right" aria-hidden="true"></span></button>
+            <button type="button" class="metric metric-link" data-metric="confirmed" aria-haspopup="dialog" disabled><span class="metric-icon green" data-icon="check-circle"></span><span class="metric-content"><span class="metric-label">Confirmadas hoje</span><strong id="metric-confirmed">–</strong></span><span class="metric-arrow" data-icon="right" aria-hidden="true"></span></button>
+            <button type="button" class="metric metric-link" data-metric="absent" aria-haspopup="dialog" disabled><span class="metric-icon rose" data-icon="x-circle"></span><span class="metric-content"><span class="metric-label">Faltas hoje</span><strong id="metric-absent">–</strong></span><span class="metric-arrow" data-icon="right" aria-hidden="true"></span></button>
+            <button type="button" class="metric metric-link" data-metric="free" aria-haspopup="dialog" disabled title="Intervalos futuros de 15 minutos, por profissional. Serviços mais longos exigem intervalos consecutivos."><span class="metric-icon amber" data-icon="clock"></span><span class="metric-content"><span class="metric-label">Intervalos livres hoje</span><strong id="metric-free">–</strong><small>15 min por profissional</small></span><span class="metric-arrow" data-icon="right" aria-hidden="true"></span></button>
           </div>
           <div class="calendar-panel">
             <div class="calendar-toolbar">

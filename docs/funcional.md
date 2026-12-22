@@ -12,7 +12,8 @@ Centralizar a agenda da clínica e permitir que a equipe acompanhe o atendimento
 - Agendar diretamente um novo paciente informando nome e telefone na agenda, ou selecionar um paciente cadastrado. O cadastro rápido é salvo junto com a consulta.
 - Pesquisar pacientes por nome ou telefone, cadastrá-los e editar seus contatos. Consultar profissionais, serviços e convênios.
 - Com o perfil de administrador, cadastrar e editar profissionais, serviços e convênios.
-- Acompanhar o resumo de hoje: consultas não canceladas, confirmadas, faltas e intervalos futuros livres de 15 minutos por profissional. Os indicadores respeitam o filtro por profissional; serviços longos exigem intervalos consecutivos.\n- Confirmar, reagendar e cancelar consultas por ações rápidas; as canceladas ficam na lista e na visão mensal para preservar o histórico.
+- Acompanhar o resumo de hoje: consultas não canceladas, confirmadas, faltas e intervalos futuros livres de 15 minutos por profissional. Os indicadores respeitam o filtro por profissional; serviços longos exigem intervalos consecutivos. Cada indicador abre o detalhamento dos registros que compõem seu total; nos horários livres, é possível selecionar um intervalo e iniciar o agendamento do profissional correspondente.
+- Exibir a duração cadastrada junto ao nome de cada serviço no formulário de agendamento. A duração efetiva de uma consulta depende do serviço escolhido, e não do intervalo de 15 minutos entre horários de início.\n- Confirmar, reagendar e cancelar consultas por ações rápidas; as canceladas ficam na lista e na visão mensal para preservar o histórico.
 
 ## Regras de negócio
 
