@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: agendaclin-apresentacao
+    name: agendaclin-samara
     runtime: docker
     branch: demo/render-gratis
     plan: free

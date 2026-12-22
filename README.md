@@ -6,6 +6,7 @@ Em **Novo agendamento**, a recepção pode informar o nome e o telefone de um no
 
 O sistema oferece modo claro e escuro no login e no painel; a preferência fica salva no navegador. A interface responsiva inclui menu recolhível, exibição diária, semanal e mensal em calendário ou lista, horários livres clicáveis, busca por telefone e ações rápidas para confirmar, reagendar e cancelar consultas. O resumo mostra as consultas, as confirmações, as faltas e os intervalos futuros livres de 15 minutos no dia, respeitando o filtro por profissional.
 
+- [Demonstração online](https://agendaclin-samara.onrender.com/painel.html#agenda)
 - [Documentação funcional](docs/funcional.md)
 - [Implantação e validação em produção](docs/implantacao.md)
 
