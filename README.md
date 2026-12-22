@@ -6,7 +6,7 @@ O AgendaClin é um sistema web interno destinado à gestão de agendamentos méd
 
 Na opção **Novo agendamento**, a recepção informa nome e telefone do novo paciente e os dados da consulta na mesma tela. O paciente é cadastrado automaticamente junto com a reserva. Para retornos, basta escolher **Paciente já cadastrado**.
 
-- [Demonstração online](https://agendaclin-apresentacao.onrender.com/painel.html#agenda)
+- [Demonstração online](https://agendaclin-samara.onrender.com/painel.html#agenda)
 - [Repositório](https://github.com/SamaraDavy/AgendaClin)
 
 O sistema oferece modo claro e escuro no login e no painel; a preferência fica salva no navegador. A interface responsiva inclui menu recolhível, exibição diária, semanal e mensal em calendário ou lista, horários livres clicáveis, busca por telefone e ações rápidas para confirmar, reagendar e cancelar consultas. O resumo mostra as consultas, as confirmações, as faltas e os intervalos futuros livres de 15 minutos no dia, respeitando o filtro por profissional.
