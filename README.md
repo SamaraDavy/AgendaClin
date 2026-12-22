@@ -1,113 +1,76 @@
-# AgendaClin
+# AgendaClin — Sistema de Agendamento Clínico
 
-Sistema interno de agendamento médico. A recepção pode cadastrar pacientes, consultar a agenda da clínica e acompanhar o status dos atendimentos. A equipe administrativa também mantém os cadastros de profissionais, serviços e convênios.
+## 1. Descrição do projeto
 
-- [Documentação funcional](docs/funcional.md)
-- [Implantação e validação em produção](docs/implantacao.md)
+O AgendaClin é um sistema web interno destinado à gestão de agendamentos médicos. Permite à recepção cadastrar pacientes, organizar consultas, consultar horários e acompanhar o status dos atendimentos. Administradores também gerenciam profissionais, serviços, convênios e contas de recepcionistas.
 
-## Tecnologias e estrutura
+- [Demonstração online](https://agendaclin-apresentacao.onrender.com/painel.html#agenda)
+- [Repositório](https://github.com/SamaraDavy/AgendaClin)
 
-ASP.NET Core 10, Entity Framework Core 9 com Pomelo, MySQL 8.4, Swagger UI e interface em HTML, CSS e JavaScript. A API e a página web usam a mesma origem.
+## 2. Tecnologias utilizadas
 
-```text
-AgendaClin/
-├── Controllers/    Requisições e respostas HTTP
-├── Services/       Autenticação, horários e regras de negócio
-├── Repositories/   Consultas e gravações no banco
-├── Models/         Agendamentos, pacientes, profissionais, serviços, convênios e usuários
-├── DTOs/           Contratos de entrada e saída
-├── Data/           AppDbContext e inicialização
-├── Migrations/     Histórico de migrações do EF Core
-├── wwwroot/        Login e painel em páginas separadas
-├── appsettings.json
-└── Program.cs
+- Linguagem: C# e JavaScript.
+- Back-end: ASP.NET Core 10.
+- Persistência: Entity Framework Core 9 com Pomelo e MySQL 8.4.
+- Front-end: HTML, CSS e JavaScript.
+- Segurança: cookie HttpOnly e autenticação JWT.
+- Documentação da API: Swagger UI.
+- Infraestrutura: Docker, Docker Compose e Render.
+
+A arquitetura separa Controllers, Services, Repositories, Models, DTOs, Data e Migrations. A interface web está em `wwwroot`.
+
+## 3. Instruções de execução
+
+Pré-requisitos: Git, Docker e Docker Compose.
+
+```bash
+git clone https://github.com/SamaraDavy/AgendaClin.git
+cd AgendaClin
 ```
 
-## Arquitetura
+Copie `.env.example` para `.env`. Configure `MYSQL_PASSWORD` com uma senha hexadecimal aleatória, `ADMIN_LOGIN` e `ADMIN_PASSWORD` (mínimo de 12 caracteres). Para execução local, defina `APP_ENVIRONMENT=Development` e `SWAGGER_ENABLED=true`.
 
-A organização segue [TesteWEBAPI](https://github.com/JMarcelloDias/TesteWEBAPI/tree/3cafd11). Cada controller recebe uma interface de serviço. Os serviços aplicam regras e usam interfaces de repositório registradas por requisição em Program.cs. O contexto do EF Core é compartilhado na mesma requisição para manter a reserva e a verificação de conflitos em uma transação.
+```bash
+docker compose up --build -d
+```
 
-Exemplo de uma edição de paciente em `PUT /api/clientes/{id}`
+As migrações são aplicadas na inicialização. Acesse:
 
-1. ClientesController recebe ClienteEntrada.
-2. IClienteService.Atualizar valida a operação e prepara o retorno ClienteDto.
-3. IClienteRepository busca a entidade e persiste pelo AppDbContext no MySQL 8.4.
+- Sistema: http://localhost:8080
+- Swagger: http://localhost:8080/swagger
+- Verificação de saúde: http://localhost:8080/health
 
-A interface usa index.html e login.js para entrar e painel.html e painel.js para trabalhar. O cookie HttpOnly mantém a sessão do navegador. A API aceita também JWT para clientes externos. O registro de recepcionistas continua restrito aos administradores. O cancelamento preserva o histórico das consultas.
+Entre com as credenciais administrativas configuradas. Para dados fictícios em um banco vazio de desenvolvimento, configure `DEMO_SEED=true` antes da primeira execução. Não versione senhas ou segredos.
 
-## Windows sem cartão
-
-Com Docker Desktop aberto, execute `Iniciar.cmd` e acesse http://127.0.0.1:18081. O pacote usa os volumes do projeto agendaclin-local. Se já utilizava o pacote Windows, faça backup, pare a versão antiga e preserve o arquivo .env da instalação. Veja [LEIA-ME.txt](LEIA-ME.txt). Nenhum serviço em nuvem é necessário.
-
-## Executar localmente
-
-1. Tenha Docker com Compose disponível. Na raiz do repositório, copie `.env.example` para `.env`.
-2. Preencha `MYSQL_PASSWORD` com uma senha hexadecimal aleatória e `ADMIN_PASSWORD` com uma senha de pelo menos 12 caracteres. Para uso local em HTTP, defina `APP_ENVIRONMENT=Development` e `SWAGGER_ENABLED=true`.
-3. Execute `docker compose up --build -d`. O banco tem um volume próprio e a API aplica as migrações ao iniciar.
-4. Abra `http://localhost:8080` e entre com `ADMIN_LOGIN` e `ADMIN_PASSWORD`. Acesse `/swagger` para testar a API e `/health` para verificar a conexão com o banco.
-
-Para popular um banco de demonstração vazio em desenvolvimento, configure `DEMO_SEED=true` antes da primeira execução. Os registros de exemplo são fictícios e se referem à semana em que o banco é populado.
-
-Com o SDK .NET 10, também é possível rodar diretamente contra MySQL 8.4. Nas variáveis de ambiente, configure `ASPNETCORE_ENVIRONMENT=Development`, `ConnectionStrings__DefaultConnection`, `Database__MigrateOnStartup=true`, `Admin__Login` e `Admin__Password`. Execute `dotnet run --project AgendaClin --launch-profile http` e abra `http://localhost:5062`. O endereço e as credenciais do banco devem corresponder à instância usada.
-
-## Contas da recepção
-
-Entre como administrador e abra **Usuários → Adicionar recepcionista**. Preencha nome, login único sem espaços e senha de 12 a 256 caracteres. Para atualizar uma conta, pesquise pelo nome ou login e clique em **Editar**. Deixe a senha vazia para preservar a atual. Se definir uma nova senha, o recepcionista precisará entrar novamente.
-
-A tabela de usuários existente é reutilizada. Após a atualização, sessões antigas de recepcionistas exigem novo login.
-
-## JWT e Swagger
-
-Use `POST /api/auth/login` com login e senha e o cabeçalho `X-Agenda-Request: 1`. No Swagger, clique em Authorize e cole apenas o token. Nas chamadas diretas use `Authorization: Bearer <token>`. O cabeçalho de escrita também é exigido com JWT. Envie credenciais somente por HTTPS ou no localhost.
-
-O token expira após 15 minutos. A troca de senha invalida os acessos anteriores. A saída da interface encerra o cookie e não revoga tokens Bearer separados. Sem configuração, a chave JWT é aleatória por processo e reiniciar invalida tokens. Para persistir a chave, configure JWT_KEY no .env do Compose ou Jwt__Key diretamente na API com pelo menos 32 bytes aleatórios em Base64. Não versione segredos.
-
-## Endpoints
+## 4. Endpoints da API
 
 | Método | Rota | Operação |
-| --- | --- | --- |
-| GET | `/health` | Retorna 200 com o banco pronto ou 503 se indisponível |
-| GET | `/swagger` | Interface Swagger, quando habilitada |
-| GET | `/swagger/v1/swagger.json` | Documento OpenAPI, quando habilitado |
-| POST | `/api/auth/login` | Emite JWT para clientes da API |
-| POST | `/api/auth/registrar` | Cria recepcionista (somente administrador) |
-| POST | `/api/sessao/entrar` | Valida login e senha e emite cookie |
-| GET | `/api/sessao` | Consulta o usuário autenticado |
-| POST | `/api/sessao/sair` | Encerra a sessão no navegador |
-| GET, POST | `/api/usuarios` | Lista ou cria recepcionistas (administrador) |
-| PUT | `/api/usuarios/{id}` | Edita nome, login e senha opcional de recepcionista (administrador) |
-| GET | `/api/configuracao` | Retorna fuso, expediente e data atual da clínica |
-| GET, POST | `/api/clientes` | Lista ou cadastra pacientes |
-| PUT | `/api/clientes/{id}` | Edita um paciente |
-| GET, POST | `/api/profissionais` | Lista ou cadastra profissionais |
-| PUT | `/api/profissionais/{id}` | Edita um profissional |
-| GET, POST | `/api/servicos` | Lista ou cadastra serviços |
-| PUT | `/api/servicos/{id}` | Edita um serviço |
-| GET, POST | `/api/convenios` | Lista ou cadastra convênios |
-| PUT | `/api/convenios/{id}` | Edita um convênio |
-| GET, POST | `/api/agendamentos` | Lista ou cria agendamentos |
-| GET, PUT | `/api/agendamentos/{id}` | Consulta ou edita um agendamento |
-| PATCH | `/api/agendamentos/{id}/status` | Altera o status de um agendamento |
+|---|---|---|
+| POST | `/api/auth/login` | Autenticar e emitir JWT |
+| POST | `/api/auth/registrar` | Cadastrar recepcionista (administrador) |
+| POST | `/api/sessao/entrar` | Iniciar sessão por cookie |
+| GET | `/api/sessao` | Consultar usuário autenticado |
+| POST | `/api/sessao/sair` | Encerrar sessão |
+| GET, POST | `/api/usuarios` | Listar e cadastrar recepcionistas (administrador) |
+| PUT | `/api/usuarios/{id}` | Editar recepcionista (administrador) |
+| GET | `/api/configuracao` | Consultar expediente, fuso e data da clínica |
+| GET, POST | `/api/clientes` | Listar e cadastrar pacientes |
+| PUT | `/api/clientes/{id}` | Editar paciente |
+| GET, POST | `/api/profissionais` | Listar e cadastrar profissionais |
+| PUT | `/api/profissionais/{id}` | Editar profissional |
+| GET, POST | `/api/servicos` | Listar e cadastrar serviços |
+| PUT | `/api/servicos/{id}` | Editar serviço |
+| GET, POST | `/api/convenios` | Listar e cadastrar convênios |
+| PUT | `/api/convenios/{id}` | Editar convênio |
+| GET, POST | `/api/agendamentos` | Listar e criar consultas |
+| GET, PUT | `/api/agendamentos/{id}` | Consultar e editar consulta |
+| PATCH | `/api/agendamentos/{id}/status` | Alterar status da consulta |
+| GET | `/health` | Verificar disponibilidade do banco |
 
-A listagem de agendamentos aceita `de` e `ate` em `AAAA-MM-DD`, com ambas as datas inclusivas, além de `profissionalId` e `status`. Sem datas, retorna os agendamentos do dia da clínica. O período máximo é de 31 dias. O corpo de criação e edição contém `clienteId`, `profissionalId`, `servicoId`, `convenioId` (nulo para particular) e `inicio` em `AAAA-MM-DDTHH:mm`, no fuso da clínica. Exemplo de alteração de status:
+Os endpoints protegidos exigem cookie de sessão ou token Bearer. As requisições de escrita exigem `X-Agenda-Request: 1`. O JWT expira em 15 minutos. O cadastro e a edição de profissionais, serviços e convênios são administrativos.
 
-```json
-{"status":"Confirmado"}
-```
+A agenda aceita filtros `de`, `ate`, `profissionalId` e `status`, com intervalo máximo de 31 dias. O cancelamento preserva o histórico. Conflitos de horário ou transições incompatíveis retornam HTTP 409; dados inválidos, 400; registros inexistentes, 404.
 
-Envie o cookie de sessão ou o token Bearer nos endpoints protegidos e o cabeçalho `X-Agenda-Request: 1` nas requisições de escrita. O Swagger UI inclui o cabeçalho e o navegador reutiliza o cookie após testar o login. Horários sobrepostos e transições incompatíveis retornam 409. Dados inválidos retornam 400 e cadastros ou agendamentos inexistentes na rota de detalhe ou edição retornam 404.
+## 5. Validação
 
-## Validação
-
-- `dotnet build -c Release` compila a solução.
-- `dotnet tool restore` disponibiliza a versão de `dotnet-ef` do projeto.
-- O roteiro de [implantação](docs/implantacao.md) inclui os testes no Swagger e um teste automatizado contra o banco de homologação.
-
-### Testes de regressão
-
-Use um banco de testes com Swagger habilitado e defina AGENDA_LOGIN e AGENDA_PASSWORD para um administrador. AGENDA_URL tem valor padrão http://localhost:8080.
-
-- `python scripts/smoke.py` cria dados fictícios e verifica a API, incluindo a troca de convênio após alterar a duração do serviço.
-- `python scripts/calendar_test.py` simula a virada de domingo para segunda-feira no navegador. Instale as dependências com `python -m pip install playwright` e `python -m playwright install chromium` ou indique o executável já instalado em CHROMIUM_PATH após instalar Playwright.
-- `python scripts/users_test.py` usa o mesmo ambiente Playwright e cria uma conta fictícia para testar permissões, edição e troca de senha. Execute apenas em banco de testes.
-- `python scripts/jwt_test.py` cria uma conta fictícia e verifica autorização JWT e invalidação após troca de senha.
+Execute `dotnet build -c Release` para compilar a solução. O repositório também disponibiliza scripts de regressão em `scripts/`, destinados a um ambiente de testes.
