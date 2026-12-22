@@ -9,6 +9,8 @@ Na opção **Novo agendamento**, a recepção informa nome e telefone do novo pa
 - [Demonstração online](https://agendaclin-apresentacao.onrender.com/painel.html#agenda)
 - [Repositório](https://github.com/SamaraDavy/AgendaClin)
 
+O sistema oferece modo claro e escuro no login e no painel; a preferência fica salva no navegador.
+
 ## 2. Tecnologias utilizadas
 
 - Linguagem: C# e JavaScript.

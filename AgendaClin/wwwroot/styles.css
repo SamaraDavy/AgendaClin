@@ -190,3 +190,69 @@ form input, form select { border: 1px solid #d8e4e0; border-radius: 7px; min-hei
 }
 
 .event.compact .event-professional { display: none; }
+
+
+/* Seletor de tema compartilhado pelo painel e pelo login. */
+.topbar-actions { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.theme-toggle { min-height: 32px; padding: 5px 9px; font-size: 12px; flex: none; }
+.theme-icon { display: inline-flex; align-items: center; justify-content: center; }
+.theme-icon svg { width: 16px; height: 16px; }
+.login-brand-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 40px; }
+.login-card .login-brand-row .brand { margin: 0; }
+@media (max-width: 580px) {
+  .topbar { gap: 8px; }
+  .topbar-actions { gap: 7px; }
+  .topbar-actions .theme-label { display: none; }
+  .topbar-actions .theme-toggle { padding: 5px 7px; }
+  .clinic-date { gap: 5px; }
+}
+@media (max-width: 360px) {
+  .login-brand-row .theme-label { display: none; }
+  .topbar .crumb > span { display: none; }
+}
+
+/* Contraste consistente em calendários, formulários, listas e status. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #e5efec;
+  --muted: #a1b6b0;
+  --line: #36514c;
+  --primary: #49c8b4;
+  --primary-deep: #69d9c7;
+  --dark-bg: #101b1b;
+  --dark-surface: #182927;
+  --dark-raised: #203532;
+  --dark-hover: #28453f;
+  --dark-accent: #204942;
+  --dark-button-ink: #102c28;
+  color: var(--ink);
+  background: var(--dark-bg);
+}
+:root[data-theme="dark"] :is(.sidebar, .topbar, .metric, .calendar-panel, .button, .login-view, dialog, .select-wrap select, .search input) { background: var(--dark-surface); color: var(--ink); }
+:root[data-theme="dark"] :is(.brand, .calendar-head strong) { color: var(--ink); }
+:root[data-theme="dark"] :is(.brand small, .nav-label, nav a, .icon-button, .select-wrap, .search, .segmented button, .calendar-head div, .calendar-column.clock-column, th, form label) { color: var(--muted); }
+:root[data-theme="dark"] :is(nav a:hover, .outline:hover, .icon-button:hover) { background: var(--dark-hover); }
+:root[data-theme="dark"] :is(nav a[aria-current="page"], .avatar, .segmented button[aria-pressed="true"], .calendar-head .active-date) { color: #a2f6e5; background: var(--dark-accent); }
+:root[data-theme="dark"] :is(.brand-icon, .primary, .calendar-head .active-date strong) { background: var(--primary); color: var(--dark-button-ink); }
+:root[data-theme="dark"] .primary:hover { background: var(--primary-deep); border-color: var(--primary-deep); }
+:root[data-theme="dark"] :is(.segmented, .calendar-head, .calendar-column.clock-column, th) { background: var(--dark-raised); }
+:root[data-theme="dark"] .calendar-column { background-image: repeating-linear-gradient(180deg, var(--line) 0 1px, transparent 1px var(--hour)); }
+:root[data-theme="dark"] .calendar-column.active-date { background-color: #1a302c; }
+:root[data-theme="dark"] .calendar-scroll { scrollbar-color: #486960 transparent; }
+:root[data-theme="dark"] .slot:focus-visible, :root[data-theme="dark"] .slot:hover { background: #29514a; }
+:root[data-theme="dark"] .teal { background: #1c4942; color: #86ebd9; }
+:root[data-theme="dark"] .green { background: #234635; color: #a6e7b9; }
+:root[data-theme="dark"] .amber { background: #493821; color: #ffd28a; }
+:root[data-theme="dark"] .rose { background: #492c37; color: #ffb8c9; }
+:root[data-theme="dark"] .agendado { --status: #ffd28a; --status-ink: #ffe0a6; --status-light: #42341c; --status-line: #dfac54; }
+:root[data-theme="dark"] .confirmado { --status: #8ae6d2; --status-ink: #adf5e5; --status-light: #204941; --status-line: #54bdaa; }
+:root[data-theme="dark"] .realizado { --status: #a6e7b9; --status-ink: #c0efc7; --status-light: #284335; --status-line: #8fcf98; }
+:root[data-theme="dark"] .cancelado { --status: #ffb8c9; --status-ink: #ffced8; --status-light: #492c37; --status-line: #e58ca7; }
+:root[data-theme="dark"] .faltou { --status: #d6c8ff; --status-ink: #e5dcff; --status-light: #3c3256; --status-line: #b6a5ec; }
+:root[data-theme="dark"] .event:hover { filter: brightness(1.12); }
+:root[data-theme="dark"] :is(form input, form select) { color: var(--ink); background: var(--dark-raised); border-color: #48645d; }
+:root[data-theme="dark"] :is(input::placeholder, textarea::placeholder) { color: #9fb0ac; opacity: 1; }
+:root[data-theme="dark"] :is(.form-error, .login-card .form-error) { background: #492c37; color: #ffced8; }
+:root[data-theme="dark"] dialog::backdrop { background: #040909b8; }
+:root[data-theme="dark"] .toast { background: #24594e; color: #e5fff8; }
+:root[data-theme="dark"] .login-art { background: radial-gradient(ellipse at 50% 42%, #277c6d, #164b43 55%, #0a2522); }
