@@ -7,12 +7,12 @@ Centralizar a agenda da clínica e permitir que a equipe acompanhe o atendimento
 ## Funcionalidades
 
 - Alternar entre modo claro e escuro no login e no painel. A escolha é mantida no navegador.
-- Visualizar a semana em calendário ou lista e filtrar os horários por profissional.
+- Visualizar dia, semana ou mês em calendário ou lista e filtrar os horários por profissional.\n- Selecionar diretamente intervalos livres de 15 minutos na agenda diária ou semanal; a API confirma a duração e os conflitos ao salvar.\n- Recolher ou expandir o menu, visualizar/ocultar a senha e acessar os controles pelo celular ou tablet.
 - Criar, consultar, alterar, confirmar e cancelar agendamentos. Registrar atendimento realizado ou falta.
 - Agendar diretamente um novo paciente informando nome e telefone na agenda, ou selecionar um paciente cadastrado. O cadastro rápido é salvo junto com a consulta.
-- Cadastrar e editar pacientes e seus telefones. Consultar profissionais, serviços e convênios.
+- Pesquisar pacientes por nome ou telefone, cadastrá-los e editar seus contatos. Consultar profissionais, serviços e convênios.
 - Com o perfil de administrador, cadastrar e editar profissionais, serviços e convênios.
-- Acompanhar totais da semana, incluindo consultas agendadas aguardando confirmação, confirmadas e canceladas. Os indicadores respeitam o filtro por profissional.
+- Acompanhar o resumo de hoje: consultas não canceladas, confirmadas, faltas e intervalos futuros livres de 15 minutos por profissional. Os indicadores respeitam o filtro por profissional; serviços longos exigem intervalos consecutivos.\n- Confirmar, reagendar e cancelar consultas por ações rápidas; as canceladas ficam na lista e na visão mensal para preservar o histórico.
 
 ## Regras de negócio
 

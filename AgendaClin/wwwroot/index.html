@@ -12,18 +12,19 @@
 </head>
 <body>
   <main id="login-view" class="login-view" hidden>
+    <button type="button" id="theme-toggle" class="button outline theme-toggle login-theme" aria-label="Ativar modo escuro" title="Ativar modo escuro"><span class="theme-icon" data-icon="moon"></span><span class="theme-label">Modo escuro</span></button>
     <div class="login-card">
-      <div class="login-brand-row"><div class="brand"><span class="brand-icon" data-icon="brand"></span><span>Agenda<span class="brand-emphasis">Clin</span><small>GESTÃO CLÍNICA</small></span></div><button type="button" id="theme-toggle" class="button outline theme-toggle" aria-label="Ativar modo escuro" title="Ativar modo escuro"><span class="theme-icon" data-icon="moon"></span><span class="theme-label">Modo escuro</span></button></div>
+      <div class="login-brand-row"><div class="brand"><span class="brand-icon" data-icon="brand"></span><span>Agenda<span class="brand-emphasis">Clin</span><small>GESTÃO CLÍNICA</small></span></div></div>
       <h1>Acesse sua agenda</h1>
       <p>Entre com sua conta para gerenciar as consultas da clínica.</p>
       <form id="login-form">
         <label>Usuário<input name="login" autocomplete="username" required maxlength="100" placeholder="Seu usuário"></label>
-        <label>Senha<input name="senha" type="password" autocomplete="current-password" required maxlength="256" placeholder="Sua senha"></label>
+        <label for="login-password">Senha</label><div class="password-wrap"><input id="login-password" name="senha" type="password" autocomplete="current-password" required maxlength="256" placeholder="Sua senha"><button class="icon-button password-toggle" id="password-toggle" type="button" aria-label="Mostrar senha" title="Mostrar senha"><span data-icon="eye"></span></button></div>
         <p class="form-error" role="alert" hidden></p>
         <button type="submit" class="button primary">Entrar</button>
       </form>
     </div>
-    <div class="login-art" aria-hidden="true"><div class="login-mark" data-icon="brand"></div></div>
+
   </main>
 </body>
 </html>

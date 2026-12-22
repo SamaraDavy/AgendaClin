@@ -1,6 +1,12 @@
 "use strict";
 
 const icons = {
+  eye: '<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/>',
+  'eye-off': '<path d="m3 3 18 18M10.5 10.5a2 2 0 0 0 3 3M6 6.5C3.5 8.3 2 12 2 12s3.5 6 10 6a11 11 0 0 0 4-1M10 6a12 12 0 0 1 12 6s-.8 1.4-2 2.7"/>',
+  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  'panel-left': '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m5-11-3 3 3 3"/>',
+  'panel-right': '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m3-11 3 3-3 3"/>',
+  check: '<path d="m5 12 4 4 10-10"/>',
   moon: '<path d="M20.9 13.4A9 9 0 0 1 10.6 3.1a9 9 0 1 0 10.3 10.3Z"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
   users: '<circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M16 4a4 4 0 0 1 0 7m2 3q4 1 4 7"/>',
@@ -67,6 +73,10 @@ function showError(el, message) {
 
 async function perform(form, action) {
   const buttons = [...form.querySelectorAll("button:not([data-close])")];
+  const submit = form.querySelector('button[type="submit"]');
+  const previous = submit?.innerHTML;
+  if (submit) { submit.innerHTML = '<span class="spinner" aria-hidden="true"></span> Aguarde…'; }
+  form.setAttribute("aria-busy", "true");
   buttons.forEach((button) => { button.disabled = true; });
   showError(form.querySelector(".form-error"));
   try {
@@ -74,6 +84,8 @@ async function perform(form, action) {
   } catch (error) {
     showError(form.querySelector(".form-error"), error.message);
   } finally {
+    if (submit) submit.innerHTML = previous;
+    form.removeAttribute("aria-busy");
     buttons.forEach((button) => { button.disabled = false; });
   }
 }
