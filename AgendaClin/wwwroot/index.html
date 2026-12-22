@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0e766e">
   <title>AgendaClin · Agenda médica</title>
+  <script src="/theme.js"></script>
   <link rel="stylesheet" href="/styles.css">
   <script src="/common.js" defer></script>
   <script src="/login.js" defer></script>
@@ -12,7 +13,7 @@
 <body>
   <main id="login-view" class="login-view" hidden>
     <div class="login-card">
-      <div class="brand"><span class="brand-icon" data-icon="brand"></span><span>Agenda<span class="brand-emphasis">Clin</span><small>GESTÃO CLÍNICA</small></span></div>
+      <div class="login-brand-row"><div class="brand"><span class="brand-icon" data-icon="brand"></span><span>Agenda<span class="brand-emphasis">Clin</span><small>GESTÃO CLÍNICA</small></span></div><button type="button" id="theme-toggle" class="button outline theme-toggle" aria-label="Ativar modo escuro" title="Ativar modo escuro"><span class="theme-icon" data-icon="moon"></span><span class="theme-label">Modo escuro</span></button></div>
       <h1>Acesse sua agenda</h1>
       <p>Demonstração acadêmica · Use apenas dados fictícios. Os registros são temporários.</p>
       <form id="login-form">

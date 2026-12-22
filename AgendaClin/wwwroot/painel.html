@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0e766e">
   <title>AgendaClin · Agenda médica</title>
+  <script src="/theme.js"></script>
   <link rel="stylesheet" href="/styles.css">
   <script src="/common.js" defer></script>
   <script src="/painel.js" defer></script>
@@ -27,7 +28,7 @@
       <div class="sidebar-footer"><span class="avatar" id="avatar"></span><div><strong id="user-name"></strong><small id="user-role"></small></div><button class="icon-button logout" id="logout" title="Sair" aria-label="Sair"><span data-icon="logout"></span></button></div>
     </aside>
     <div class="workspace">
-      <header class="topbar"><div class="crumb"><span>Operações</span><span data-icon="right"></span><strong id="crumb">Agenda</strong></div><div class="clinic-date"><span data-icon="calendar-small"></span><span id="today-label"></span></div></header>
+      <header class="topbar"><div class="crumb"><span>Operações</span><span data-icon="right"></span><strong id="crumb">Agenda</strong></div><div class="topbar-actions"><div class="clinic-date"><span data-icon="calendar-small"></span><span id="today-label"></span></div><button type="button" id="theme-toggle" class="button outline theme-toggle" aria-label="Ativar modo escuro" title="Ativar modo escuro"><span class="theme-icon" data-icon="moon"></span><span class="theme-label">Modo escuro</span></button></div></header>
       <main class="content">
         <div class="heading">
           <div><h1 id="page-title">Agenda médica</h1><p id="page-description">Organize e acompanhe as consultas da clínica.</p></div>
