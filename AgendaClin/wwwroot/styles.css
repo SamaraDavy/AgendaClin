@@ -441,3 +441,5 @@ form input:focus, form select:focus { border-color: var(--primary); }
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
 #existing-patient-fields { display: grid; gap: 12px; }
+
+.demo-note { margin: 0 0 15px; color: var(--muted); font-size: 12px; }
