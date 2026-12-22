@@ -154,7 +154,7 @@ form input, form select { border: 1px solid #d8e4e0; border-radius: 7px; min-hei
 .login-card p { color: var(--muted); font-size: 14px; margin: 6px 0 21px; }
 .login-card .form-error { color: #8f2839; margin: 0; }
 .login-card form { display: grid; gap: 14px; }
-.login-card form .primary { justify-content: space-between; margin-top: 6px; }
+.login-card form .primary { justify-content: center; min-height: 46px; font-size: 14px; margin-top: 6px; }
 .login-art { background: radial-gradient(ellipse at 50% 42%, #36a994, #0c766c 55%, #064d48); overflow: hidden; display: grid; place-items: center; }
 .login-mark { color: #e6fff1; width: min(37%, 220px); aspect-ratio: 1; border-radius: 29%; background: #d9fff025; border: 1px solid #ecfff45c; box-shadow: 0 0 0 45px #d8fff118, 0 0 0 90px #d8fff111, 0 0 0 135px #d8fff10c; }
 .login-mark svg { width: 62%; height: 62%; }
