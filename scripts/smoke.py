@@ -98,6 +98,32 @@ def main():
         _, freed = call(client, endpoint, (201,), "POST", base)
         ids.append(freed["id"])
 
+        # Cadastro rápido e reserva atômicos.
+        quick = dict(base, clienteId=None, novoPaciente={"nome": PREFIX + " Novo paciente", "telefone": "(00) 90000-9999"},
+                     inicio=f"{day}T{opening:02}:00")
+        def patient_exists(name):
+            return any(c["nome"] == name for c in call(client, "/api/clientes", (200,))[1])
+
+        call(client, endpoint, (409,), "POST", quick)
+        assert not patient_exists(quick["novoPaciente"]["nome"]), "Reserva recusada não pode criar paciente"
+        quick["inicio"] = f"{day}T{opening + 2:02}:00"
+        call(client, endpoint, (400,), "POST", dict(quick, clienteId=patient))
+        call(client, endpoint, (400,), "POST", dict(quick, novoPaciente={"nome": " ", "telefone": " "}))
+        call(client, endpoint, (400,), "POST", dict(quick, novoPaciente=None))
+        _, new_appointment = call(client, endpoint, (201,), "POST", quick)
+        ids.append(new_appointment["id"])
+        assert new_appointment["cliente"]["nome"] == quick["novoPaciente"]["nome"]
+        assert new_appointment["cliente"]["telefone"] == quick["novoPaciente"]["telefone"]
+        assert patient_exists(quick["novoPaciente"]["nome"])
+        duplicate = dict(quick, novoPaciente={"nome": quick["novoPaciente"]["nome"].upper(), "telefone": "00900009999"},
+                         inicio=f"{day}T{opening + 3:02}:00")
+        call(client, endpoint, (409,), "POST", duplicate)
+        call(client, f"{endpoint}/{new_appointment['id']}", (400,), "PUT", quick)
+        _, returning = call(client, endpoint, (201,), "POST",
+                            dict(quick, clienteId=new_appointment["cliente"]["id"], novoPaciente=None,
+                                 inicio=f"{day}T{opening + 3:02}:00"))
+        ids.append(returning["id"])
+
         # A alteração de convênio deve preservar a reserva mesmo após reajuste da duração.
         url = f"{endpoint}/{freed['id']}"
         call(client, f"/api/servicos/{service}", (200,), "PUT",

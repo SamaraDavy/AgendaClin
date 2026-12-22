@@ -8,6 +8,7 @@ Centralizar a agenda da clínica e permitir que a equipe acompanhe o atendimento
 
 - Visualizar a semana em calendário ou lista e filtrar os horários por profissional.
 - Criar, consultar, alterar, confirmar e cancelar agendamentos. Registrar atendimento realizado ou falta.
+- Agendar diretamente um novo paciente informando nome e telefone na agenda, ou selecionar um paciente cadastrado. O cadastro rápido é salvo junto com a consulta.
 - Cadastrar e editar pacientes e seus telefones. Consultar profissionais, serviços e convênios.
 - Com o perfil de administrador, cadastrar e editar profissionais, serviços e convênios.
 - Acompanhar totais da semana, incluindo consultas agendadas aguardando confirmação, confirmadas e canceladas. Os indicadores respeitam o filtro por profissional.
@@ -22,4 +23,5 @@ Centralizar a agenda da clínica e permitir que a equipe acompanhe o atendimento
 6. A edição fica disponível para consultas agendadas ou confirmadas. **Cancelado**, **Realizado** e **Faltou** são estados finais. O cancelamento libera o intervalo e preserva o registro no histórico.
 7. O login é obrigatório. O primeiro acesso é provisionado como administrador por configuração do ambiente.
 8. Somente administradores acessam **Usuários**. Podem pesquisar recepcionistas por nome ou login, cadastrar contas e editar nome, login e senha. A tela não permite alterar administradores nem promover contas.
-9. O login é único e não aceita espaços internos. A senha deve ter de 12 a 256 caracteres. Na edição, deixe o campo vazio para manter a senha atual. A troca invalida as sessões anteriores na próxima solicitação. A recuperação por autoatendimento permanece fora do escopo.
+9. Ao criar uma consulta, informe um paciente já cadastrado ou os dados de um paciente novo (nome e telefone), nunca ambos. O cadastro rápido e a consulta são persistidos na mesma transação; se a reserva falhar, o paciente não é criado. Um nome e telefone já existentes devem ser selecionados no cadastro, evitando duplicidade.
+10. O login é único e não aceita espaços internos. A senha deve ter de 12 a 256 caracteres. Na edição, deixe o campo vazio para manter a senha atual. A troca invalida as sessões anteriores na próxima solicitação. A recuperação por autoatendimento permanece fora do escopo.

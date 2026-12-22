@@ -2,6 +2,8 @@
 
 Sistema interno de agendamento médico. A recepção pode cadastrar pacientes, consultar a agenda da clínica e acompanhar o status dos atendimentos. A equipe administrativa também mantém os cadastros de profissionais, serviços e convênios.
 
+Em **Novo agendamento**, a recepção pode informar o nome e o telefone de um novo paciente na própria agenda, sem precisar abrir a tela de cadastro. O paciente e a consulta são salvos juntos. Para retornos, selecione **Paciente já cadastrado**.
+
 - [Documentação funcional](docs/funcional.md)
 - [Implantação e validação em produção](docs/implantacao.md)
 
@@ -89,7 +91,7 @@ O token expira após 15 minutos. A troca de senha invalida os acessos anteriores
 | GET, PUT | `/api/agendamentos/{id}` | Consulta ou edita um agendamento |
 | PATCH | `/api/agendamentos/{id}/status` | Altera o status de um agendamento |
 
-A listagem de agendamentos aceita `de` e `ate` em `AAAA-MM-DD`, com ambas as datas inclusivas, além de `profissionalId` e `status`. Sem datas, retorna os agendamentos do dia da clínica. O período máximo é de 31 dias. O corpo de criação e edição contém `clienteId`, `profissionalId`, `servicoId`, `convenioId` (nulo para particular) e `inicio` em `AAAA-MM-DDTHH:mm`, no fuso da clínica. Exemplo de alteração de status:
+A listagem de agendamentos aceita `de` e `ate` em `AAAA-MM-DD`, com ambas as datas inclusivas, além de `profissionalId` e `status`. Sem datas, retorna os agendamentos do dia da clínica. O período máximo é de 31 dias. Na criação, envie `clienteId` ou `novoPaciente: { nome, telefone }` para cadastrar o paciente e reservar a consulta na mesma transação. Na edição, informe `clienteId`. O corpo também contém `profissionalId`, `servicoId`, `convenioId` (nulo para particular) e `inicio` em `AAAA-MM-DDTHH:mm`, no fuso da clínica. Exemplo de alteração de status:
 
 ```json
 {"status":"Confirmado"}
