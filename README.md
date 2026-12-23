@@ -9,6 +9,8 @@ Na opção **Novo agendamento**, a recepção informa nome e telefone do novo pa
 - [Demonstração online](https://agendaclin-samara.onrender.com/painel.html#agenda)
 - [Repositório](https://github.com/SamaraDavy/AgendaClin)
 
+Em **Usuários**, o administrador pode desativar e reativar recepcionistas. O status Ativo/Inativo é exibido na lista. Desativar impede novos logins, revoga as sessões anteriores (cookie e JWT) e preserva os agendamentos vinculados. Reativar permite um novo login com a senha atual. A API usa `PATCH /api/usuarios/{id}/status` com `{"ativo": false}` ou `{"ativo": true}`. Administradores não podem ser desativados por essa rota.
+
 O sistema oferece modo claro e escuro no login e no painel; a preferência fica salva no navegador. A interface responsiva inclui menu recolhível, exibição diária, semanal e mensal em calendário ou lista, horários livres clicáveis, busca por telefone e ações rápidas para confirmar, reagendar e cancelar consultas. O resumo mostra as consultas, as confirmações, as faltas e os intervalos futuros livres de 15 minutos no dia, respeitando o filtro por profissional. Os quatro indicadores são clicáveis: abrem os registros correspondentes, e os intervalos livres permitem iniciar um agendamento com profissional e horário preenchidos. A duração de cada serviço aparece na lista de seleção.
 
 ## 2. Tecnologias utilizadas
@@ -57,6 +59,7 @@ Entre com as credenciais administrativas configuradas. Para dados fictícios em 
 | POST | `/api/sessao/sair` | Encerrar sessão |
 | GET, POST | `/api/usuarios` | Listar e cadastrar recepcionistas (administrador) |
 | PUT | `/api/usuarios/{id}` | Editar recepcionista (administrador) |
+| PATCH | `/api/usuarios/{id}/status` | Desativar ou reativar recepcionista (administrador) |
 | GET | `/api/configuracao` | Consultar expediente, fuso e data da clínica |
 | GET, POST | `/api/clientes` | Listar e cadastrar pacientes |
 | PUT | `/api/clientes/{id}` | Editar paciente |

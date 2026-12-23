@@ -25,6 +25,7 @@ public class SessaoController(IAuthService sessao) : ControllerBase
             new(ClaimTypes.NameIdentifier, usuario.Id.ToString()),
             new(ClaimTypes.Name, usuario.Nome),
             new("versaoSenha", AuthService.VersaoSenha(usuario.SenhaHash)),
+            new("versaoAcesso", usuario.VersaoAcesso.ToString(System.Globalization.CultureInfo.InvariantCulture)),
             new(ClaimTypes.Role, usuario.Perfil.ToString())
         ];
         var identidade = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);

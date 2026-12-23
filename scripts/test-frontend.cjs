@@ -60,4 +60,22 @@ assert(el("dialog").innerHTML.includes("Nenhum registro para este indicador hoje
 
 run("state.summaryReady=false;renderSummary()");
 assert.equal(el("metric-free").textContent,"–");
+run(`state.page="usuarios"; state.session={perfil:"Administrador"}; state.catalog.usuarios=[
+  {id:1,nome:"Ana",login:"ana",ativo:true},
+  {id:2,nome:"Beto",login:"beto",ativo:false}
+];`);
+el("directory-search").value="";run("renderDirectory()");
+assert(el("directory-table").innerHTML.includes('class="status user-active">Ativo'));
+assert(el("directory-table").innerHTML.includes('class="status user-inactive">Inativo'));
+assert(el("directory-table").innerHTML.includes('data-user-status="1">Desativar'));
+assert(el("directory-table").innerHTML.includes('data-user-status="2">Reativar'));
+run("promptUserStatus(state.catalog.usuarios[0])");
+assert(el("dialog").innerHTML.includes("Desativar usuário?"));
+assert(el("dialog").innerHTML.includes("histórico serão preservados"));
+run("promptUserStatus(state.catalog.usuarios[1])");
+assert(el("dialog").innerHTML.includes("Reativar usuário?"));
+assert(el("dialog").innerHTML.includes("entrar novamente"));
+run('state.session={perfil:"Recepcao"};renderDirectory()');
+assert(!el("directory-table").innerHTML.includes("data-user-status="));
+console.log("PASS: status e ações de usuários, confirmação e permissão de interface.");
 console.log("PASS: períodos da agenda, filtros, indicadores interativos, listas dos indicadores, intervalos por profissional e identidade da conta.");

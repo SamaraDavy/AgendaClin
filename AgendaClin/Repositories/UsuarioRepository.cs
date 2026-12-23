@@ -22,6 +22,16 @@ public class UsuarioRepository(AppDbContext db) : IUsuarioRepository
     public Task<List<Usuario>> Listar(CancellationToken ct) =>
         Recepcao.AsNoTracking().OrderBy(u => u.Nome).ToListAsync(ct);
 
+    public async Task<Usuario?> AlterarStatus(int id, bool ativo, CancellationToken ct)
+    {
+        // Alterar o status e revogar as sessões na mesma operação atômica.
+        await Recepcao.Where(u => u.Id == id && u.Ativo != ativo)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(u => u.Ativo, ativo)
+                .SetProperty(u => u.VersaoAcesso, u => u.VersaoAcesso + 1), ct);
+        return await Recepcao.AsNoTracking().SingleOrDefaultAsync(u => u.Id == id, ct);
+    }
+
     public async Task<bool> Salvar(Usuario usuario, CancellationToken ct)
     {
         if (usuario.Id == 0) db.Usuarios.Add(usuario);
