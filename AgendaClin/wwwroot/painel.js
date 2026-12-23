@@ -473,9 +473,9 @@ async function editEvent(item, slot, professionalId) {
     select("Convênio", "convenioId", records[3], "Particular", false) +
     '</div><div class="fields"><label>Data<input type="date" name="data" required value="' + dateTime.slice(0, 10) +
     '"></label><label>Horário<input type="time" name="hora" required step="900" value="' + dateTime.slice(11) +
-    '"></label></div><p class="form-note">' + (incomplete
-      ? "É necessário ter ao menos um profissional e um serviço cadastrados."
-      : "Os horários seguem o fuso da clínica (" + escapeHtml(state.config.fusoHorario) + ").") + '</p>',
+    '"></label></div>' + (incomplete
+      ? '<p class="form-note">É necessário ter ao menos um profissional e um serviço cadastrados.</p>'
+      : ''),
     cancelButton + (incomplete ? "" : item ? saveButton : '<button type="submit" class="button primary">Agendar consulta</button>'), async (data) => {
       const novo = !item && data.tipoPaciente === "novo";
       const paciente = novo ? { novoPaciente: { nome: data.nomePaciente.trim(), telefone: data.telefonePaciente.trim() } }
