@@ -39,6 +39,7 @@ public class TokenService(IConfiguration config) : ITokenService
             new Claim(ClaimTypes.Name, usuario.Nome),
             new Claim(ClaimTypes.Role, usuario.Perfil.ToString()),
             new Claim("versaoSenha", AuthService.VersaoSenha(usuario.SenhaHash)),
+            new Claim("versaoAcesso", usuario.VersaoAcesso.ToString(System.Globalization.CultureInfo.InvariantCulture)),
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
         ], expires: DateTime.UtcNow.AddMinutes(15),
            signingCredentials: new SigningCredentials(chave, SecurityAlgorithms.HmacSha256));

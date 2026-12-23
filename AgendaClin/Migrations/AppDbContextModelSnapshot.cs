@@ -183,6 +183,9 @@ namespace AgendaClin.Data.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<string>("Login")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -200,6 +203,9 @@ namespace AgendaClin.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("varchar(256)");
+
+                    b.Property<int>("VersaoAcesso")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 

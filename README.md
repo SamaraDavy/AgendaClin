@@ -59,6 +59,8 @@ Com o SDK .NET 10, também é possível rodar diretamente contra MySQL 8.4. Nas 
 
 Entre como administrador e abra **Usuários → Adicionar recepcionista**. Preencha nome, login único sem espaços e senha de 12 a 256 caracteres. Para atualizar uma conta, pesquise pelo nome ou login e clique em **Editar**. Deixe a senha vazia para preservar a atual. Se definir uma nova senha, o recepcionista precisará entrar novamente.
 
+Em **Usuários**, o administrador pode desativar e reativar recepcionistas. O status Ativo/Inativo é exibido na lista. Desativar impede novos logins, revoga as sessões anteriores (cookie e JWT) e preserva os agendamentos vinculados. Reativar permite um novo login com a senha atual. A API usa `PATCH /api/usuarios/{id}/status` com `{"ativo": false}` ou `{"ativo": true}`. Administradores não podem ser desativados por essa rota.
+
 A tabela de usuários existente é reutilizada. Após a atualização, sessões antigas de recepcionistas exigem novo login.
 
 ## JWT e Swagger
@@ -81,6 +83,7 @@ O token expira após 15 minutos. A troca de senha invalida os acessos anteriores
 | POST | `/api/sessao/sair` | Encerra a sessão no navegador |
 | GET, POST | `/api/usuarios` | Lista ou cria recepcionistas (administrador) |
 | PUT | `/api/usuarios/{id}` | Edita nome, login e senha opcional de recepcionista (administrador) |
+| PATCH | `/api/usuarios/{id}/status` | Desativar ou reativar recepcionista (administrador) |
 | GET | `/api/configuracao` | Retorna fuso, expediente e data atual da clínica |
 | GET, POST | `/api/clientes` | Lista ou cadastra pacientes |
 | PUT | `/api/clientes/{id}` | Edita um paciente |

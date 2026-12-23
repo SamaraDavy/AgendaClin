@@ -46,9 +46,9 @@ with sync_playwright() as playwright:
     save(admin)
     updated = login + "b"
     users = api.get(url).json()
-    assert all(set(u) == {"id", "nome", "login"} for u in users)
+    assert all(set(u) == {"id", "nome", "login", "ativo"} for u in users)
     user = next(u for u in users if u["login"] == updated)
-    assert user["nome"] == "Recepção teste"
+    assert user["nome"] == "Recepção teste" and user["ativo"] is True
     item = url + "/" + str(user["id"])
     data = dict(nome="Teste", login=updated.upper(), senha=password)
     assert api.post(url, headers=headers, data=data).status == 409
@@ -63,6 +63,23 @@ with sync_playwright() as playwright:
     assert restricted.get(url).status == 403
     assert restricted.post(url, headers=headers, data=data).status == 403
     assert restricted.put(item, headers=headers, data=data).status == 403
+    assert restricted.patch(item + "/status", headers=headers, data={"ativo": False}).status == 403
+    assert api.patch(item + "/status", headers=headers, data={}).status == 400
+    expect(admin.locator(".user-active")).to_have_text("Ativo")
+    admin.click("[data-user-status]")
+    expect(admin.locator("dialog")).to_contain_text("histórico serão preservados")
+    save(admin)
+    expect(admin.locator(".user-inactive")).to_have_text("Inativo")
+    assert restricted.get(BASE + "/api/sessao").status == 401
+    assert restricted.post(BASE + "/api/sessao/entrar", headers=headers,
+                           data={"login": updated, "senha": password}).status == 401
+    # Editar uma conta inativa não deve reativá-la.
+    assert api.put(item, headers=headers, data={"nome": "Recepção teste", "login": updated}).json()["ativo"] is False
+    admin.click("[data-user-status]")
+    save(admin)
+    expect(admin.locator(".user-active")).to_have_text("Ativo")
+    assert restricted.get(BASE + "/api/sessao").status == 401
+    enter(reception, updated, password)
     admin.click("[data-record]")
     admin.fill("dialog [name=senha]", replacement)
     save(admin)
@@ -71,4 +88,4 @@ with sync_playwright() as playwright:
     enter(reception, updated, replacement)
     expect(reception.locator("#user-role")).to_have_text("Recepção")
     browser.close()
-    print("OK — cadastro, edição, validação, permissões e troca de senha.")
+    print("OK — cadastro, edição, validação, permissões, desativação, reativação, revogação de cookie e troca de senha.")

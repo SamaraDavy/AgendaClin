@@ -14,6 +14,10 @@ public class UsuariosController(IUsuarioService service) : ControllerBase
     [HttpPost]
     public Task<RecepcionistaDto> Post(RecepcionistaEntrada entrada, CancellationToken ct) => service.Criar(entrada, ct);
 
+    [HttpPatch("{id:int}/status")]
+    public Task<RecepcionistaDto> Patch(int id, StatusUsuarioEntrada entrada, CancellationToken ct) =>
+        service.AlterarStatus(id, entrada, ct);
+
     [HttpPut("{id:int}")]
     public Task<RecepcionistaDto> Put(int id, RecepcionistaEntrada entrada, CancellationToken ct) => service.Editar(id, entrada, ct);
 }

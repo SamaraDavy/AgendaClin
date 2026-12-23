@@ -394,12 +394,38 @@ function renderDirectory() {
     return;
   }
   const edits = canEdit(page);
+  const users = page === "usuarios";
   $("directory-table").innerHTML = '<table><thead><tr><th scope="col">Nome</th>' +
-    (dir.field ? '<th scope="col">' + dir.label + '</th>' : '') + '<th scope="col"><span class="sr-only">Ações</span></th></tr></thead><tbody>' +
+    (dir.field ? '<th scope="col">' + dir.label + '</th>' : '') + (users ? '<th scope="col">Status</th>' : '') +
+    '<th scope="col"><span class="sr-only">Ações</span></th></tr></thead><tbody>' +
     records.map((item) => '<tr><td>' + escapeHtml(item.nome) + '</td>' +
       (dir.field ? '<td>' + escapeHtml(item[dir.field]) + (dir.field === "duracaoMinutos" ? " min" : "") + '</td>' : '') +
-      '<td>' + (edits ? '<button class="button small outline" data-record="' + item.id + '">Editar</button>' : '') +
-      '</td></tr>').join("") + '</tbody></table>';
+      (users ? '<td>' + userStatusBadge(item) + '</td>' : '') +
+      '<td><div class="row-actions">' + (edits ? '<button type="button" class="button small outline" data-record="' + item.id + '">Editar</button>' : '') +
+      (users && edits ? '<button type="button" class="button small ' + (item.ativo ? 'danger-outline' : 'outline') +
+        '" data-user-status="' + item.id + '">' + (item.ativo ? 'Desativar' : 'Reativar') + '</button>' : '') +
+      '</div></td></tr>').join("") + '</tbody></table>';
+}
+
+function userStatusBadge(item) {
+  return '<span class="status ' + (item.ativo ? 'user-active' : 'user-inactive') + '">' +
+    (item.ativo ? 'Ativo' : 'Inativo') + '</span>';
+}
+
+function promptUserStatus(item) {
+  const ativo = !item.ativo;
+  const action = ativo ? "Reativar" : "Desativar";
+  dialogContent(action + " usuário?",
+    '<p><strong>' + escapeHtml(item.nome) + '</strong> · ' + escapeHtml(item.login) + '</p><p>' +
+    (ativo ? "A conta voltará a ter acesso ao sistema com a senha atual. Será necessário entrar novamente." :
+      "A conta perderá o acesso ao sistema, inclusive às sessões abertas. Os agendamentos e o histórico serão preservados.") + '</p>',
+    '<button type="button" class="button outline" data-close>Voltar</button><button type="submit" class="button ' +
+    (ativo ? "primary" : "danger") + '">' + action + ' usuário</button>', async () => {
+      await api("usuarios/" + item.id + "/status", "PATCH", { ativo });
+      dialog.close();
+      notify(ativo ? "Usuário reativado." : "Usuário desativado.");
+      await loadPage();
+    });
 }
 
 function dialogContent(title, body, footer, submit) {
@@ -644,6 +670,12 @@ $("calendar-mode").onclick = () => { state.view = "calendar"; renderAgenda(); };
 $("list-mode").onclick = () => { state.view = "list"; renderAgenda(); };
 $("directory-search").oninput = renderDirectory;
 $("directory-table").onclick = (event) => {
+  const statusButton = event.target.closest("[data-user-status]");
+  if (statusButton && state.page === "usuarios" && canEdit("usuarios")) {
+    const item = (state.catalog.usuarios ?? []).find(record => record.id === Number(statusButton.dataset.userStatus));
+    if (item) promptUserStatus(item);
+    return;
+  }
   const button = event.target.closest("[data-record]");
   if (button) {
     const item = state.catalog[state.page].find((record) => record.id === Number(button.dataset.record));

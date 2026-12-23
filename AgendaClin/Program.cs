@@ -165,7 +165,8 @@ static async Task<bool> SessaoValida(HttpContext context, ClaimsPrincipal princi
     if (!int.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var id)) return false;
     var repository = context.RequestServices.GetRequiredService<IUsuarioRepository>();
     var usuario = await repository.BuscarPorId(id, context.RequestAborted);
-    return usuario != null && principal.IsInRole(usuario.Perfil.ToString())
+    return usuario is { Ativo: true } && principal.IsInRole(usuario.Perfil.ToString())
+        && principal.FindFirstValue("versaoAcesso") == usuario.VersaoAcesso.ToString(System.Globalization.CultureInfo.InvariantCulture)
         && principal.FindFirstValue("versaoSenha") == AuthService.VersaoSenha(usuario.SenhaHash);
 }
 

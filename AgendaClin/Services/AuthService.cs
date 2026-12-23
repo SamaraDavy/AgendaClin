@@ -19,6 +19,6 @@ public class AuthService(IUsuarioRepository usuarios, IPasswordHasher<Usuario> h
     {
         var usuario = await usuarios.Buscar(login.Trim().ToLowerInvariant(), ct);
         var resultado = hasher.VerifyHashedPassword(usuario ?? Referencia, usuario?.SenhaHash ?? HashReferencia, senha);
-        return resultado == PasswordVerificationResult.Failed ? null : usuario;
+        return resultado == PasswordVerificationResult.Failed || usuario?.Ativo != true ? null : usuario;
     }
 }

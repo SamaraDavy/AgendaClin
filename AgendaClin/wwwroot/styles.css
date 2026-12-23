@@ -509,3 +509,9 @@ form input:focus, form select:focus { border-color: var(--primary); }
   .sidebar-footer .logout { padding: 6px 9px; min-height: 38px; }
   .summary-record { padding: 10px; gap: 9px; }
 }
+
+/* Status de acesso dos recepcionistas. */
+.user-active { --status-ink: #105a4d; --status-light: #e0f4ee; }
+.user-inactive { --status-ink: #52635f; --status-light: #e9eeec; }
+:root[data-theme="dark"] .user-active { --status-ink: #adf5e5; --status-light: #204941; }
+:root[data-theme="dark"] .user-inactive { --status-ink: #c8d5d1; --status-light: #334340; }
