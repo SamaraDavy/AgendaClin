@@ -1,5 +1,15 @@
 # AgendaClin — Sistema de Agendamento Clínico
 
+<p align="center">
+  <img src="https://skillicons.dev/icons?i=cs,dotnet,mysql,html,css,javascript,docker" alt="Tecnologias utilizadas" />
+</p>
+
+**Projeto de portfólio | Desenvolvimento back-end e integração full stack**
+
+[![Demonstração](https://img.shields.io/badge/Demonstração-46E3B7?style=for-the-badge&logo=render&logoColor=black)](https://agendaclin-samara.onrender.com/painel.html#agenda)
+
+Sistema de gestão de consultas que conecta uma interface web, uma API REST em C# e um banco relacional. O acesso às funcionalidades protegidas exige autenticação; para explorar o sistema com dados fictícios, use a instalação local descrita abaixo.
+
 ## 1. Descrição do projeto
 
 O AgendaClin é um sistema web interno destinado à gestão de agendamentos médicos. Permite à recepção cadastrar pacientes, organizar consultas, consultar horários e acompanhar o status dos atendimentos. Administradores também gerenciam profissionais, serviços, convênios e contas de recepcionistas.
@@ -24,6 +34,32 @@ O sistema oferece modo claro e escuro no login e no painel; a preferência fica 
 - Infraestrutura: Docker, Docker Compose e Render.
 
 A arquitetura separa Controllers, Services, Repositories, Models, DTOs, Data e Migrations. A interface web está em `wwwroot`.
+
+## Arquitetura da aplicação
+
+```mermaid
+flowchart TD
+    UI[Interface web: HTML, CSS e JavaScript] -->|HTTP / JSON| C[Controllers: API REST]
+    C --> S[Services: regras de negócio]
+    S --> R[Repositories: persistência]
+    R --> EF[Entity Framework Core / AppDbContext]
+    EF --> DB[(MySQL)]
+```
+
+- **Controllers:** recebem as requisições HTTP e devolvem as respostas da API.
+- **Services:** implementam regras como validação de horários, transições de status e controle de usuários.
+- **Repositories e Data:** acessam o banco e organizam a persistência.
+- **DTOs e Models:** representam contratos da API e entidades do domínio.
+- **Migrations:** versionam a evolução do esquema do banco.
+
+### Diferenciais técnicos
+
+- Cadastro rápido e reserva confirmados na mesma transação.
+- Validação de disponibilidade para impedir conflitos de horários de profissional e paciente.
+- Cancelamento com liberação de horário e preservação do histórico.
+- Sessões autenticadas, perfis de acesso e revogação de sessões de usuários desativados.
+- Horários da clínica configuráveis, com persistência em UTC.
+- Containerização e endpoint de saúde da aplicação.
 
 ## 3. Instruções de execução
 
@@ -83,3 +119,22 @@ A agenda aceita filtros `de`, `ate`, `profissionalId` e `status`, com intervalo 
 ## 5. Validação
 
 Execute `dotnet build -c Release` para compilar a solução. O repositório também disponibiliza scripts de regressão em `scripts/`, destinados a um ambiente de testes.
+
+### Scripts de regressão disponíveis
+
+- [`calendar_test.py`](scripts/calendar_test.py): cenários da agenda e calendário.
+- [`jwt_test.py`](scripts/jwt_test.py): autenticação com JWT.
+- [`users_test.py`](scripts/users_test.py): gerenciamento de usuários.
+- [`smoke.py`](scripts/smoke.py): validações básicas da API.
+- [`test-frontend.cjs`](scripts/test-frontend.cjs): validações do front-end.
+
+Execute os testes apenas em um ambiente de desenvolvimento isolado, com dados fictícios. Consulte os requisitos e parâmetros de cada script antes da execução.
+
+## Documentação complementar
+
+- [Documentação funcional e regras de negócio](docs/funcional.md)
+- [Implantação, configuração e validação](docs/implantacao.md)
+
+## Autoria
+
+Samara Davy · [GitHub](https://github.com/SamaraDavy) · [LinkedIn](https://www.linkedin.com/in/samaradavy)
